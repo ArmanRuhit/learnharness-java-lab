@@ -256,3 +256,30 @@ Newest entries go at the end. See `README.md` for the format and rules.
 - **Follow-up:** human refreshes the installed plugin and checks the remaining tabs (Bytecode,
   Object layout, Types, Resources, Benchmark, Threads, Cache) and the inline tutor cards;
   editor line numbers / syntax highlighting and mobile widths are not reviewed yet.
+
+## 2026-12-28 — Header/tabs review: category rows, pill active state, status dot
+
+- **Area:** frontend
+- **Observation:** The author's crop of the header/tab area showed three problems:
+  (1) flex wrapping put COMPILE and RUNTIME on row 1 and SIMULATE alone on row 2, and with no
+  extra gap between groups, "Types RUNTIME Exceptions" read like one run of tabs; (2) the
+  active-tab underline sat under row 1, far from the bottom hairline, so it looked detached;
+  (3) the header row had no visual status cue next to `javac 21.0.11`.
+  Changes: `.jl-tabs` is now a CSS grid with one row per category — a 72px label column plus a
+  wrapping `.jl-tab-row` — so COMPILE / RUNTIME / SIMULATE each get their own aligned row
+  (stacked label above tabs at container ≤ 460px). Active tabs are pills
+  (`--jl-accent-soft` background, accent text, semibold) with 8px radius; hover uses
+  `--jl-soft`; no underline. The header status is an inline-flex with a 7px dot:
+  muted while checking, green (`--jl-ok`) when JDK + sandbox are ready, accent when the
+  sandbox is missing, red (`--jl-bad`) when the JDK is unavailable. Checked with a headless
+  Firefox render of `dist/styles.css` + the real header/tab markup (`/tmp/opencode/ui-preview.html`,
+  `ui-preview.png`) and jsdom tests (44 pass). The preview also included the already-removed
+  exit-code caption; that line is not in the plugin.
+- **Evidence:** author crop; `mountLab` tab loop in `src/frontend.js`; `.jl-tabs`,
+  `.jl-tab-group`, `.jl-tab-row`, `.jl-tab`, `.jl-status*` in `src/styles.css`;
+  `tests/frontend.test.js` tab-order assertion still passes.
+- **Reuse:** language-agnostic UI lessons: when 3+ semantic tab groups wrap, give each group
+  its own labeled row instead of letting flex wrap decide; use pills rather than underlines
+  when the tab bar spans multiple rows; a small status dot makes environment state scannable.
+- **Follow-up:** human checks the redesigned tab area in LearnHarness after refresh/restart;
+  verify the pill contrast in the light theme too.

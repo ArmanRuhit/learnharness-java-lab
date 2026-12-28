@@ -56,9 +56,7 @@
 .jl-app .jl-row,
 .jl-app .jl-step-controls,
 .jl-app .jl-challenge,
-.jl-app .jl-control,
-.jl-app .jl-tab-group,
-.jl-app .jl-tabs {
+.jl-app .jl-control {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -90,44 +88,69 @@
 .jl-app .jl-status {
   margin-left: auto;
   font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.jl-app .jl-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--jl-muted);
+  flex-shrink: 0;
+}
+.jl-app .jl-status-ok::before {
+  background: var(--jl-ok);
+}
+.jl-app .jl-status-warn::before {
+  background: var(--jl-accent);
+}
+.jl-app .jl-status-bad::before {
+  background: var(--jl-bad);
 }
 .jl-app .jl-status-bad {
   color: var(--jl-bad);
 }
 .jl-app .jl-tabs {
+  display: grid;
+  gap: 2px;
   margin: 14px 0 12px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--jl-line);
-  gap: 14px;
-  flex-wrap: wrap;
-  align-items: flex-end;
 }
 .jl-app .jl-tab-group {
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.jl-app .jl-tab-row {
+  display: flex;
   flex-wrap: wrap;
+  gap: 2px;
+  align-items: center;
 }
 .jl-app .jl-group-label {
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--jl-muted);
-  margin-right: 4px;
-  padding-bottom: 10px;
 }
 .jl-app .jl-tabs button.jl-tab {
   border: 0;
   background: none;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  padding: 6px 6px 9px;
+  border-radius: 8px;
+  padding: 5px 9px;
   color: var(--jl-muted);
   min-height: 32px;
 }
 .jl-app .jl-tabs button.jl-tab:hover {
   color: var(--jl-fg);
-  background: none;
+  background: var(--jl-soft);
 }
 .jl-app .jl-tabs button[aria-pressed="true"] {
-  border-color: var(--jl-accent);
+  background: var(--jl-accent-soft);
   color: var(--jl-accent);
   font-weight: 600;
 }
@@ -712,5 +735,11 @@
 @container (min-width: 640px) {
   .jl-app .jl-grid {
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}
+@container (max-width: 460px) {
+  .jl-app .jl-tab-group {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 }

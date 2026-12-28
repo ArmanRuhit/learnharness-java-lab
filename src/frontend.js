@@ -1091,7 +1091,7 @@ function mountLab(ctx, container, signal, drafts) {
   const tabs = div("jl-tabs");
   const tabButtons = {};
   for (const [category, label] of categories) {
-    const group = div("jl-tab-group", el("span", "jl-group-label", label));
+    const row = div("jl-tab-row");
     for (const name of toolNames.filter(
       (tool) => tools[tool].category === category,
     )) {
@@ -1102,9 +1102,9 @@ function mountLab(ctx, container, signal, drafts) {
         "jl-tab",
       );
       tabButtons[name] = tab;
-      group.append(tab);
+      row.append(tab);
     }
-    tabs.append(group);
+    tabs.append(div("jl-tab-group", el("span", "jl-group-label", label), row));
   }
   const body = div("jl-body");
   root.append(header, tabs, body);
@@ -1123,6 +1123,12 @@ function mountLab(ctx, container, signal, drafts) {
             ? " · runtime sandbox: " + info.sandbox
             : " · runtime labs unavailable without a sandbox")
         : info.error;
+      const ok = info.available && Boolean(info.sandbox);
+      status.classList.toggle("jl-status-ok", ok);
+      status.classList.toggle(
+        "jl-status-warn",
+        info.available && !info.sandbox,
+      );
       status.classList.toggle("jl-status-bad", !info.available);
     })
     .catch(() => {
@@ -1424,14 +1430,19 @@ export function activate(ctx) {
       .call("info")
       .then((info) => {
         if (disposed) return;
+        const ok = info.available && Boolean(info.sandbox);
+        status.classList.toggle("jl-status-ok", ok);
+        status.classList.toggle(
+          "jl-status-warn",
+          info.available && !info.sandbox,
+        );
+        status.classList.toggle("jl-status-bad", !info.available);
         if (info.available) {
           status.textContent =
             `Detected ${info.compiler} (Java ${info.version}) · runtime sandbox: ` +
             (info.sandbox ?? "unavailable");
-          status.classList.toggle("jl-status-bad", !info.sandbox);
         } else {
           status.textContent = info.error;
-          status.classList.add("jl-status-bad");
         }
       })
       .catch(() => {
