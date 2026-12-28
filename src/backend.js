@@ -4,6 +4,13 @@ import { detectJdk } from "./jdk.js";
 import { cacheOptions } from "./models.js";
 import { sandboxKind } from "./sandbox.js";
 import { setPluginDirectory } from "./assets.js";
+import {
+  listExercises,
+  markPractice,
+  practiceProgress,
+  revealExercise,
+  verifyPractice,
+} from "./practice.js";
 import { maxCode, releases, toolNames, tools } from "./shared.js";
 
 const agents = ["teacher", "practice"];
@@ -106,6 +113,14 @@ export function activate(ctx) {
   ctx.handle("run", (input) =>
     analyze(input, ctx.signal, () => input.confirmed === true),
   );
+
+  // Practice area (E1/E2): curated exercises, sandboxed verification and
+  // progress stored under <plugin data>/practice-progress.json.
+  ctx.handle("practiceList", () => listExercises());
+  ctx.handle("practiceReveal", ({ id }) => revealExercise(id));
+  ctx.handle("practiceProgress", () => practiceProgress(ctx.dataDirectory));
+  ctx.handle("practiceMark", (input) => markPractice(ctx.dataDirectory, input));
+  ctx.handle("practiceVerify", (input) => verifyPractice(input, ctx.signal));
   ctx.handle("info", async () => {
     const platform = process.platform;
     const sandbox = sandboxKind();

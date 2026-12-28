@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
 import { analyze } from "../src/analyze.js";
 import { tools, toolNames } from "../src/shared.js";
+import { listExercises, revealExercise } from "../src/practice.js";
+import { applyMark } from "../src/progress.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fixtures = {};
@@ -50,6 +52,7 @@ function createHarness() {
   let settingsFn = null;
   let notification = null;
   let openedView = null;
+  let progressState = {};
   const calls = [];
   const dialogs = [];
   const actions = [];
@@ -135,6 +138,80 @@ function createHarness() {
         return fixtures[payload.tool];
       }
       if (name === "decision") return true;
+      if (name === "practiceList") return listExercises();
+      if (name === "practiceReveal") return revealExercise(payload.id);
+      if (name === "practiceProgress")
+        return { version: 1, writable: true, exercises: progressState };
+      if (name === "practiceMark") {
+        const next = applyMark(
+          { version: 1, writable: true, exercises: progressState },
+          payload,
+        );
+        progressState = next.exercises;
+        return next;
+      }
+      if (name === "practiceVerify") {
+        if (payload.code.includes("CompileError"))
+          return {
+            tool: "java_practice",
+            exerciseId: payload.exerciseId,
+            status: "compile_error",
+            message: "cannot find symbol",
+          };
+        if (!payload.code.includes("Objects.equals"))
+          return {
+            tool: "java_practice",
+            exerciseId: payload.exerciseId,
+            status: "failed",
+            passed: 1,
+            failed: 1,
+            total: 2,
+            checks: [],
+            hiddenRun: false,
+            suites: [
+              {
+                kind: "visible",
+                title: "Sample tests",
+                complete: true,
+                rows: [
+                  {
+                    label: "new String vs literal",
+                    status: "fail",
+                    expected: "true",
+                    actual: "false",
+                  },
+                  { label: "different text", status: "pass" },
+                ],
+              },
+            ],
+          };
+        const suites = [
+          {
+            kind: "visible",
+            title: "Sample tests",
+            complete: true,
+            rows: [{ label: "all visible", status: "pass" }],
+          },
+        ];
+        if (payload.hidden === true)
+          suites.push({
+            kind: "hidden",
+            title: "Hidden checks",
+            complete: true,
+            rows: [{ label: "runtime-built text", status: "pass" }],
+          });
+        return {
+          tool: "java_practice",
+          exerciseId: payload.exerciseId,
+          status: "passed",
+          hiddenRun: payload.hidden === true,
+          passed: suites.length,
+          failed: 0,
+          total: suites.length,
+          checks: [],
+          suites,
+        };
+      }
       throw Error("unexpected handle " + name);
     },
   };
@@ -292,6 +369,7 @@ test("sidebar view switches labs, simulates threads and cache, and resets drafts
       "Benchmark",
       "Threads",
       "Cache",
+      "Exercises",
     ],
   );
   const headerStatus = container.querySelector(".jl-status");
@@ -473,4 +551,209 @@ test("settings view reports the detected JDK and sandbox", async () => {
   assert.match(container.textContent, /JDK 21 or newer/);
   cleanup();
   assert.equal(container.childNodes.length, 0);
+});
+
+test("practice area: load, run samples, hints, submit, solution and progress", async () => {
+  const harness = createHarness();
+  activate(harness.ctx);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const controller = new AbortController();
+  const unmount = harness.view.mount(container, controller.signal);
+
+  findButton(container, "Exercises").click();
+  await waitFor(
+    () =>
+      container.querySelectorAll(".jl-ex-item").length ===
+      listExercises().length,
+    "exercise list",
+  );
+  const exercises = listExercises();
+  assert.equal(container.querySelectorAll(".jl-ex-item").length, 9);
+
+  const first = exercises[0];
+  const detail = () => container.querySelector(".jl-ex-detail");
+  assert.equal(detail().querySelector("textarea.jl-code").value, first.starter);
+  assert.match(detail().textContent, /Make Point a value type/);
+  assert.match(
+    detail().querySelector(".jl-statement").textContent,
+    /equals and hashCode/,
+  );
+
+  // Run sample tests on the starter: fails, call is confirmed and not hidden.
+  findButton(detail(), "Run sample tests").click();
+  await waitFor(
+    () => container.querySelector(".jl-practice-result"),
+    "starter result",
+  );
+  let verify = harness.calls
+    .filter((call) => call.name === "practiceVerify")
+    .at(-1);
+  assert.equal(verify.payload.exerciseId, "equals-contract");
+  assert.equal(verify.payload.hidden, false);
+  assert.equal(verify.payload.confirmed, true);
+  assert.equal(verify.payload.code, first.starter);
+  assert.match(
+    container.querySelector(".jl-practice-result").textContent,
+    /Not yet/,
+  );
+  assert.match(
+    container.querySelector(".jl-practice-result").textContent,
+    /FAIL/,
+  );
+  assert.match(
+    container.querySelector(".jl-practice-result").textContent,
+    /expected true got false/,
+  );
+  assert.equal(
+    harness.calls.filter(
+      (call) =>
+        call.name === "practiceMark" && call.payload.action === "result",
+    ).length,
+    1,
+  );
+
+  // Hints reveal one at a time and are recorded.
+  findButton(detail(), "Show hint 1 of 3").click();
+  assert.match(detail().textContent, /Show hint 2 of 3/);
+  assert.equal(detail().querySelectorAll(".jl-ex-hint").length, 1);
+  const hintMark = harness.calls.find(
+    (call) => call.name === "practiceMark" && call.payload.action === "hint",
+  );
+  assert.deepEqual(hintMark.payload, {
+    id: "equals-contract",
+    action: "hint",
+    count: 1,
+  });
+
+  // Select the string exercise; starter fails; the fixed code passes Submit.
+  const stringEx = exercises.find(
+    (exercise) => exercise.id === "string-comparison",
+  );
+  [...container.querySelectorAll(".jl-ex-item")]
+    .find((item) => item.textContent.includes("Fix the text comparison"))
+    .click();
+  assert.equal(
+    detail().querySelector("textarea.jl-code").value,
+    stringEx.starter,
+  );
+  findButton(detail(), "Submit").click();
+  await waitFor(
+    () =>
+      /FAIL/.test(
+        container.querySelector(".jl-practice-result")?.textContent ?? "",
+      ),
+    "starter submit fails",
+  );
+  const editor = detail().querySelector("textarea.jl-code");
+  editor.value = `import java.util.Objects;
+
+class Names {
+    static boolean same(String first, String second) {
+        return Objects.equals(first, second);
+    }
+}
+`;
+  editor.dispatchEvent(new dom.window.Event("input"));
+  findButton(detail(), "Submit").click();
+  await waitFor(
+    () =>
+      /All checks passed/.test(
+        container.querySelector(".jl-practice-result")?.textContent ?? "",
+      ),
+    "solution submit passes",
+  );
+  verify = harness.calls
+    .filter((call) => call.name === "practiceVerify")
+    .at(-1);
+  assert.equal(verify.payload.exerciseId, "string-comparison");
+  assert.equal(verify.payload.hidden, true);
+  assert.equal(verify.payload.confirmed, true);
+  assert.match(
+    container.querySelector(".jl-practice-result").textContent,
+    /Hidden checks/,
+  );
+  assert.match(detail().textContent, /solved/);
+  const solvedItem = [...container.querySelectorAll(".jl-ex-item")].find(
+    (item) => item.textContent.includes("Fix the text comparison"),
+  );
+  assert.ok(solvedItem.querySelector(".jl-ex-badge-solved"));
+
+  // Reveal the solution and explanation.
+  findButton(detail(), "Show solution & explanation").click();
+  await waitFor(
+    () =>
+      /Objects\.equals/.test(
+        container.querySelector(".jl-ex-solution")?.textContent ?? "",
+      ),
+    "solution revealed",
+  );
+  assert.match(
+    container.querySelector(".jl-ex-solution").textContent,
+    /Solution & explanation/,
+  );
+  const reveal = harness.calls.find((call) => call.name === "practiceReveal");
+  assert.deepEqual(reveal.payload, { id: "string-comparison" });
+
+  // Switching tabs keeps draft, result and revealed solution.
+  findButton(container, "Types").click();
+  findButton(container, "Exercises").click();
+  assert.match(
+    container.querySelector(".jl-practice-result")?.textContent ?? "",
+    /All checks passed/,
+  );
+  assert.match(
+    detail().querySelector("textarea.jl-code").value,
+    /Objects\.equals/,
+  );
+  assert.ok(container.querySelector(".jl-ex-solution"));
+
+  // Reset restores the starter and clears the result.
+  detail().querySelector("button.jl-reset").click();
+  assert.equal(
+    detail().querySelector("textarea.jl-code").value,
+    stringEx.starter,
+  );
+  assert.equal(container.querySelector(".jl-practice-result"), null);
+
+  unmount();
+  controller.abort();
+  container.remove();
+});
+
+test("practice compile errors render a readable card and a fresh exercise can be picked", async () => {
+  const harness = createHarness();
+  activate(harness.ctx);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const unmount = harness.view.mount(container, new AbortController().signal);
+  findButton(container, "Exercises").click();
+  await waitFor(
+    () =>
+      container.querySelectorAll(".jl-ex-item").length ===
+      listExercises().length,
+    "exercise list",
+  );
+  const detail = () => container.querySelector(".jl-ex-detail");
+  const editor = detail().querySelector("textarea.jl-code");
+  editor.value = "class CompileError { int x = ; }";
+  editor.dispatchEvent(new dom.window.Event("input"));
+  findButton(detail(), "Run sample tests").click();
+  await waitFor(
+    () =>
+      /Compilation failed/.test(
+        container.querySelector(".jl-practice-result")?.textContent ?? "",
+      ),
+    "compile error card",
+  );
+  assert.match(
+    container.querySelector(".jl-practice-result").textContent,
+    /cannot find symbol/,
+  );
+  assert.match(
+    container.querySelector(".jl-practice-result .jl-error").textContent,
+    /cannot find symbol/,
+  );
+  unmount();
+  container.remove();
 });

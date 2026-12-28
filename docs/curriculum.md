@@ -21,6 +21,33 @@ Labs are grouped into the three allowed categories:
 6. **Threads** — lost updates, atomics, locks and deadlock; later the Java Memory Model.
 7. **Cache** — locality, set-associativity and conflict misses.
 8. **Benchmark** — why the JIT makes naive timing wrong and how JMH handles it.
+9. **Practice (Exercises tab)** — write code to prove the concept; see below.
+
+## Practice exercises (shipped in 0.2.0, Track E1/E2)
+
+The **Exercises** tab is a practice loop, not a fourth lab category: statement → starter
+code → **Run sample tests** / **Submit** (adds hidden checks) → per-case feedback →
+progressive hints → solution and explanation after the first run. Verification compiles
+the learner's code with bank-owned test classes and an injected `Check` helper, then runs
+in the same OS sandbox as runtime labs (4 s, 64 KiB, 128 MiB); optional `bytecode-not-contains`
+checks inspect the compiled classes with `javap`. Progress is saved per exercise.
+
+| Exercise (id) | Topic | Mastery outcome | Lab |
+| --- | --- | --- | --- |
+| Make Point a value type (`equals-contract`) | Equality | `equals`/`hashCode` contract, null/type safety, `HashSet` | Types |
+| Fix the text comparison (`string-comparison`) | Strings & identity | literal pool vs `new String`/runtime join, `Objects.equals` | Types |
+| Close every resource on every path (`close-every-path`) | try-with-resources | reverse close order, cleanup on exceptions, preserved message | Resources |
+| Count words without unboxing traps (`word-count-npe`) | Collections & unboxing | `Map.merge`, `getOrDefault`, missing-key `null` unboxing | Exceptions |
+| Make the counter thread-safe (`thread-safe-counter`) | Concurrency | lost updates/visibility under 6 threads × 20,000 calls; `synchronized`/`AtomicInteger` | Threads |
+| Fail with the right exception (`withdraw-validation`) | Exceptions | validate before mutating, argument vs domain exceptions, order of checks | Exceptions |
+| Write a generic swap that returns a copy (`generic-swap`) | Generics | erasure vs runtime component type, `Arrays.copyOf`, unchecked cast | Types |
+| Implement an LRU cache (`lru-cache`) | Collections | access-order `LinkedHashMap` + `removeEldestEntry`, O(1) eviction (LeetCode 146) | Cache |
+| Sum without boxing in the loop (`sum-without-boxing`) | Bytecode & performance | primitive vs wrapper accumulator, `Long.valueOf` in bytecode, hidden overflow test | Bytecode |
+
+`tests/exercises.test.js` iterates the bank: every solution must pass sample + hidden +
+bytecode checks, and every starter must fail its exercise. Next steps for this track:
+E3 lesson flow, E5 evidence follow-ups (“inspect my solution”), E4 native practice
+sessions via `registerProblemType`.
 
 ## Labs
 

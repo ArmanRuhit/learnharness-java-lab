@@ -1,9 +1,10 @@
 # Java Lab for LearnHarness
 
-Eight interactive Java labs for your sidebar and your tutor, powered by your local JDK.
-Built for mastering Java: see what `javac` emits, how HotSpot lays out objects, what the
-compiler resolves, how exceptions and `try-with-resources` unwind, what the JIT does to
-benchmarks, and how thread interleavings and caches go wrong.
+Eight interactive Java labs plus a **Practice** area for your sidebar and your tutor,
+powered by your local JDK. Built for mastering Java: see what `javac` emits, how HotSpot
+lays out objects, what the compiler resolves, how exceptions and `try-with-resources`
+unwind, what the JIT does to benchmarks, how thread interleavings and caches go wrong —
+then solve curated Java exercises with sandboxed tests.
 
 This is a personal, local-only plugin: no network requests, no API keys, no telemetry.
 
@@ -12,6 +13,22 @@ This is a personal, local-only plugin: no network requests, no API keys, no tele
 | **Bytecode** — `javap` output, Java 21 vs 17/11/8 | **Exceptions** — helpful NPE messages, stack traces, causes | **Threads** — lost updates, `fetch_add`, locks, deadlock |
 | **Object layout** — JOL offsets, header, padding, compressed oops | **Resources** — `try-with-resources` close order, suppressed exceptions | **Cache** — set-associative LRU, conflict misses |
 | **Types** — `JAVA_LAB(expr)` types, overloads, erasure, `var` | **Benchmark** — JMH warmup, forks, ns/op per iteration | |
+
+**Practice · Exercises** (sidebar tab, no model needed) — nine Java-first exercises with
+statements, examples, starter code, **Run sample tests** and **Submit** (hidden checks),
+per-case pass/fail feedback, hints, solutions and saved progress:
+
+| Exercise | Topic | What it checks |
+| --- | --- | --- |
+| Make Point a value type | Equality | `equals`/`hashCode` contract, `HashSet`, nulls |
+| Fix the text comparison | Strings & identity | `==` vs `.equals`, runtime-built strings |
+| Close every resource on every path | try-with-resources | reverse close order, exceptions, hidden runs |
+| Count words without unboxing traps | Collections & unboxing | `getOrDefault`/`merge`, missing-key `null` |
+| Make the counter thread-safe | Concurrency | real threads, 3 × 120,000 increments |
+| Fail with the right exception | Exceptions | argument vs domain errors, unchanged state |
+| Write a generic swap that returns a copy | Generics | runtime component type, input not mutated |
+| Implement an LRU cache | Collections | O(1) `get`/`put`, eviction order (LeetCode 146) |
+| Sum without boxing in the loop | Bytecode & performance | bytecode check: no `valueOf`; hidden overflow test |
 
 ## Requirements
 
@@ -55,6 +72,12 @@ the sidebar without a model.
   counter at 1, then fix it with `fetch_add 1`."
 - **Cache** (`java_cache`) — "Simulate these byte reads with one way, then two ways."
 
+In the sidebar, open the **Exercises** tab under **Practice**: pick an exercise, edit the
+starter code, **Run sample tests** for quick feedback, then **Submit** to add hidden checks.
+Clicks on these buttons are the approval for the sandboxed run. Hints reveal one at a time;
+the solution and explanation unlock after your first run. Progress is stored in the plugin
+data folder (`practice-progress.json`) and survives restarts.
+
 ## Trust and limits
 
 - Compile labs never execute your code: `javac` runs with annotation processing disabled
@@ -64,6 +87,11 @@ the sidebar without a model.
   approve. Programs run with OS restrictions (no network, read-only binds, private scratch
   dir), a 4-second timeout, a 64 KiB output cap and a 128 MB heap. JMH benchmarks stop after
   45 seconds. There is no unrestricted fallback.
+- Practice exercises compile your solution together with bank-owned test classes and the
+  injected `Check` helper, then run in the same sandbox (4 seconds, 64 KiB output, 128 MB
+  heap). They use the same import policy as runtime labs and also block `System.exit`.
+  Hidden tests and solutions never reach the page until you reveal the solution; progress
+  is kept in `practice-progress.json` in the plugin data directory.
 - Only self-contained default-package snippets up to 12,000 characters are accepted, with
   enumerated options only. Import policy allows JDK packages; runtime labs block file,
   network, reflection and process APIs as a clear early filter — the sandbox is the real

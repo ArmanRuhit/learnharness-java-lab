@@ -191,3 +191,38 @@ export function validate(input) {
 
   return normalized;
 }
+
+/**
+ * Policy for the solution code a learner writes in a Practice exercise.
+ * Same runtime restrictions as approved lab runs, plus System.exit is blocked
+ * so a solution cannot end the test program before the checks finish.
+ */
+export function validatePracticeCode(code) {
+  if (typeof code !== "string" || !code.trim() || code.length > maxCode)
+    throw new Error(`Supply 1 to ${maxCode} characters of Java.`);
+  if (CONTROL.test(code))
+    throw new Error(
+      "Remove control characters or unusual line separators from the snippet.",
+    );
+  const clean = stripJavaNoise(code);
+  if (PACKAGE_DECLARATION.test(clean))
+    throw new Error(
+      "Remove the package declaration. Practice solutions live in the default package.",
+    );
+  if (!topLevelTypes(code).length)
+    throw new Error(
+      "Write a top-level class (keep the class name from the starter code).",
+    );
+  for (const [, name] of clean.matchAll(IMPORT_DECLARATION)) {
+    if (!name.startsWith("java."))
+      throw new Error(
+        `Only JDK imports starting with java. are supported (found ${name}).`,
+      );
+  }
+  checkRuntimeImports(clean);
+  if (/\bSystem\s*\.\s*exit\b/.test(clean))
+    throw new Error(
+      "System.exit is not allowed in exercises. Return from the method instead.",
+    );
+  return code;
+}

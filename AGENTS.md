@@ -55,6 +55,17 @@ Rules for learnings:
     sandbox, timeout and output caps. Imports are restricted to allowed `java.*` packages.
   - `simulation` — deterministic JavaScript models. No toolchain. Shared by backend and
     frontend via `src/models.js`.
+- **Practice area (E1/E2, not a fourth lab category):** exercises live backend-only in
+  `src/exercise-bank.js` (statements, starter, visible/hidden test classes using the
+  injected `Check` helper, hints, solution, explanation, optional helpers and bytecode
+  checks). `practiceList` never sends tests, solution or explanation to the frontend;
+  `practiceReveal` returns the solution only when the learner asks. The explicit
+  **Run sample tests** / **Submit** click is the approval for practice verification
+  (`confirmed: true`); verification still compiles with `-proc:none`, applies the runtime
+  import policy plus a `System.exit` ban, and runs tests in the same OS sandbox
+  (4 s, 64 KiB, 128 MiB). Every test program ends with `Check.finish()`; a missing END
+  marker or non-zero exit is reported as a stopped run. Progress is stored versioned in
+  `<ctx.dataDirectory>/practice-progress.json`; a newer format is treated as read-only.
 - **No network requests from the plugin.** No model calls, no telemetry, no downloads at
   runtime. Third-party jars are vendored.
 - **No C++ Lab code or labs.** Ideas may inspire, but code here is written for this plugin.
@@ -95,14 +106,18 @@ Rules for learnings:
 | `src/assets.js` | Resolves vendored jars under `<pluginDir>/assets/java`. Backend sets it from `ctx.directory`. |
 | `src/compile.js` | Bytecode, object layout (JOL), types (javac API helper). |
 | `src/runtime.js` | Exceptions, resources (`Trace` helper), JMH benchmark; stack-trace and JMH parsers. |
+| `src/exercise-bank.js` | Backend-only curated Practice exercises: statements, examples, starter, visible/hidden test suites, `Check`-helper assertions, hints, solutions, explanations, helpers, bytecode checks. |
+| `src/verify.js` | `Check` helper source, `parseCheckOutput`, `verifyExercise`: compile solution + helper + tests, run suites in the sandbox, run `bytecode-not-contains` checks via `javap`, structured result. |
+| `src/practice.js` | Practice backend API: `listExercises` (public fields only), `revealExercise`, `verifyPractice` (requires `confirmed: true`), progress helpers. |
+| `src/progress.js` | Versioned `practice-progress.json` load/save (atomic temp+rename) and `applyMark`; newer versions stay read-only. |
 | `src/analyze.js` | Validation + dispatch + result envelope. `approve` gates runtime labs. |
-| `src/backend.js` | LearnHarness API: handles (`analyze`, `run`, `decision`, `info`), approval queue, tools, instructions. |
-| `src/frontend.js` | Sidebar view, editors/options, result renderers, review dialog, inline tool renderers, settings. |
+| `src/backend.js` | LearnHarness API: handles (`analyze`, `run`, `decision`, `info`, `practiceList`, `practiceReveal`, `practiceProgress`, `practiceMark`, `practiceVerify`), approval queue, tools, instructions. |
+| `src/frontend.js` | Sidebar view (lab tabs + **Exercises** tab), editors/options, result renderers, Practice view (exercise list, statement, hints, results, solution), review dialog, inline tool renderers, settings. |
 | `src/styles.css` | All styles scoped under `.jl-app`; host theme variables (`--background`, `--border`, …). |
 | `java/javalab/*.java` | `Markers` + `TypeProbe` (javac public API), `JolProbe` (JOL). Built into `dist/assets/java/javalab.jar`. |
 | `vendor/` | Pinned third-party jars + licenses (JOL 0.17, JMH 1.37, jopt-simple 5.0.4, commons-math3 3.6.1). |
 | `scripts/` | `build.mjs` (esbuild + javac helper jar + assets), `install-local.mjs`, `package.mjs`. |
-| `tests/` | `node:test` suites: policy, models, stack traces/JMH parsing, JDK labs, sandbox, bundled backend, jsdom frontend. `tests/fixtures/*.json` are real analyzer outputs used by renderer tests. |
+| `tests/` | `node:test` suites: policy, models, stack traces/JMH parsing, JDK labs, sandbox, bundled backend, jsdom frontend, practice bank/verifier/progress (`exercises.test.js` iterates every bank entry: solution must pass visible+hidden+bytecode checks; starter must fail). `tests/fixtures/*.json` are real analyzer outputs used by renderer tests. |
 
 ### Lab IDs and categories
 
@@ -156,6 +171,12 @@ build here and use `install:local`.
    cross-language lessons reflected in `docs/portability.md`.
 7. Install into LearnHarness and exercise the lab in the real sidebar before claiming it
    works there (record the result in the log; if not yet verified, say so).
+
+For a new practice exercise: add one entry to `src/exercise-bank.js` (visible + hidden test
+classes ending with `Check.finish()`, hints, solution, explanation, optional helpers or
+`bytecode-not-contains` checks). `tests/exercises.test.js` automatically checks that the
+solution passes everything and the starter does not pass. Update `docs/curriculum.md` and
+`docs/roadmap.md` status if relevant.
 
 ## Adding another language later
 

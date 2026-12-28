@@ -24,6 +24,11 @@ If the goal shifts toward **guided teaching and LeetCode-style practice** first,
 sequence is **E1 → E2 → E3 → E5**, then **E4** (native practice sessions) once the verifier
 and exercise bank are solid.
 
+**Shipped in 0.2.0:** E1 (sandboxed exercise verifier with the `Check` helper and bytecode
+checks) and E2 (sidebar Practice area with 9 curated exercises, hints, solutions and
+progress). Next practice steps: E3 lesson flow, E5 evidence follow-ups, E4 native practice
+sessions.
+
 ## Track A — New mastery labs
 
 | ID | Feature | Category | Effort | Value | Portable? |
@@ -170,8 +175,8 @@ sidebar and native practice sessions.
 
 | ID | Feature | Effort | Value | Notes |
 | --- | --- | --- | --- | --- |
-| E1 | Sandboxed exercise verifier | M–L | ★★★ | Reusable `verifyJavaExercise(code, exercise)` engine: compile user class + plain-Java `Check` helper + test class in a temp dir, run under approval in the existing sandbox (4–6 s, 64 KiB, 128 MB), parse `jl-check pass/fail/...` rows. No JUnit. Also blocks `System.exit` and keeps the runtime import policy. |
-| E2 | Sidebar **Practice** area + curated bank | M–L | ★★★ | Separate from the three lab categories. Exercise list by topic/lab; statement, examples, starter editor, visible sample tests, **Run sample tests** / **Submit**, per-case pass/fail rows (expected vs actual, first failing assertion), hint ladder, solution + explanation after solving. Progress marks stored under `ctx.dataDirectory`. |
+| E1 | Sandboxed exercise verifier | M–L | ★★★ | **Shipped (0.2.0).** `src/verify.js`: compile user class + plain-Java `Check` helper + test class in a temp dir, run under approval in the existing sandbox (4 s, 64 KiB, 128 MB), parse `jl-check` rows until `jl-check END`. No JUnit. Blocks `System.exit`, keeps the runtime import policy, and supports `bytecode-not-contains` checks via `javap`. |
+| E2 | Sidebar **Practice** area + curated bank | M–L | ★★★ | **Shipped (0.2.0).** Separate from the three lab categories. 9 exercises in `src/exercise-bank.js`; list, statement, examples, starter editor, **Run sample tests** / **Submit**, per-case pass/fail rows, hint ladder, solution reveal after a first run, progress in `<ctx.dataDirectory>/practice-progress.json`. |
 | E3 | Guided lesson flow (explain → predict → try → verify → inspect) | M | ★★★ | Short concept card at the top of each lab (3–5 bullets + one prediction question), a “Now try” link to a matching exercise, and lab challenges as prediction prompts. Reuses lab challenges; no new quiz engine at first. |
 | E4 | Native practice sessions: `java_coding` problem type | L | ★★★ | `ctx.registerProblemType` (pose tool for the practice agent) + `ctx.registerProblemRenderer` (editor + submitted results in the host dock). Payload: statement, starter, tests, hidden tests, hints, constraints, optional structural checks. `processSubmission` calls E1 and returns finite observations; only the agent’s `conclude` grades. Verify schemas/rendering against v0.9.3 in a practice session. |
 | E5 | Evidence follow-ups (“Inspect my solution”) | M | ★★★ | After passing: one-click open the learner’s solution in **Bytecode**, **Layout**, **Benchmark** or **Threads**; deterministic checks where possible: “no boxing” (no `Integer.valueOf` in `javap`), “fits in 24 bytes” (JOL), “no `StringBuilder` in loop” — more honest than noisy timing thresholds. |
@@ -253,4 +258,5 @@ existing lab.
 
 | ID | Status |
 | --- | --- |
-| A1–A6, B1–B8, C1–C7, D1–D5, E1–E6 | proposed |
+| E1, E2 | done in 0.2.0 (9 exercises) |
+| A1–A6, B1–B8, C1–C7, D1–D5, E3–E6 | proposed |

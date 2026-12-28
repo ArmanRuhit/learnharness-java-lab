@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createRequire } from "node:module";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tools, toolNames } from "../src/shared.js";
 import { detectJdk } from "../src/jdk.js";
+import { sandboxKind } from "../src/sandbox.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = resolve(root, "dist");
@@ -20,7 +23,7 @@ try {
   jdkReason = error.message;
 }
 
-function fakeContext(directory) {
+function fakeContext(directory, dataDirectory) {
   const handlers = new Map();
   const registered = [];
   const instructions = [];
@@ -28,6 +31,7 @@ function fakeContext(directory) {
   let hook = null;
   const ctx = {
     directory,
+    dataDirectory,
     signal: new AbortController().signal,
     handle(name, fn) {
       handlers.set(name, fn);
@@ -191,5 +195,75 @@ test(
       }),
       /Run cancelled/,
     );
+  },
+);
+
+test(
+  "practice handles work through the bundled backend",
+  {
+    skip: !jdkAvailable
+      ? jdkReason
+      : !sandboxKind()
+        ? "No runtime sandbox on this platform"
+        : false,
+  },
+  async () => {
+    const dataDirectory = await mkdtemp(join(tmpdir(), "java-lab-practice-"));
+    try {
+      const { ctx, handlers } = fakeContext(dist, dataDirectory);
+      backend.activate(ctx);
+      for (const name of [
+        "practiceList",
+        "practiceReveal",
+        "practiceProgress",
+        "practiceMark",
+        "practiceVerify",
+      ])
+        assert.ok(handlers.has(name), name);
+
+      const list = await handlers.get("practiceList")();
+      assert.ok(Array.isArray(list) && list.length >= 8);
+      assert.equal(JSON.stringify(list).includes("HiddenTests"), false);
+      assert.equal(typeof list[0].hints?.[0], "string");
+
+      const revealed = await handlers.get("practiceReveal")({
+        id: "string-comparison",
+      });
+      assert.match(revealed.solution, /Objects\.equals/);
+      assert.ok(revealed.explanation.length > 40);
+
+      const before = await handlers.get("practiceProgress")();
+      assert.deepEqual(before.exercises, {});
+      const marked = await handlers.get("practiceMark")({
+        id: "string-comparison",
+        action: "result",
+        passed: true,
+        status: "passed",
+      });
+      assert.equal(marked.exercises["string-comparison"].solved, true);
+      const after = await handlers.get("practiceProgress")();
+      assert.equal(after.exercises["string-comparison"].attempts, 1);
+
+      const verified = await handlers.get("practiceVerify")({
+        exerciseId: "string-comparison",
+        code: revealed.solution,
+        hidden: true,
+        confirmed: true,
+      });
+      assert.equal(verified.status, "passed");
+      assert.equal(verified.hiddenRun, true);
+      assert.equal(verified.suites.length, 2);
+
+      await assert.rejects(
+        handlers.get("practiceVerify")({
+          exerciseId: "string-comparison",
+          code: revealed.solution,
+          hidden: false,
+        }),
+        /Run cancelled/,
+      );
+    } finally {
+      await rm(dataDirectory, { recursive: true, force: true });
+    }
   },
 );

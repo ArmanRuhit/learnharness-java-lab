@@ -743,3 +743,234 @@
     gap: 0;
   }
 }
+
+/* Practice area ------------------------------------------------------- */
+
+.jl-app .jl-ex-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 228px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.jl-app .jl-ex-list {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  max-height: 72vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+.jl-app button.jl-ex-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: var(--jl-bg);
+  border: 1px solid var(--jl-line);
+  min-height: 0;
+  cursor: pointer;
+}
+.jl-app button.jl-ex-item:hover {
+  background: var(--jl-soft);
+}
+.jl-app button.jl-ex-item-active {
+  border-color: color-mix(in srgb, var(--jl-accent) 50%, var(--jl-line));
+  background: var(--jl-accent-soft);
+}
+.jl-app .jl-ex-badge {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--jl-line);
+  color: var(--jl-muted);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.jl-app .jl-ex-badge-new::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--jl-muted);
+  opacity: 0.65;
+}
+.jl-app .jl-ex-badge-solved {
+  color: var(--jl-ok);
+  border-color: color-mix(in srgb, var(--jl-ok) 50%, var(--jl-line));
+}
+.jl-app .jl-ex-item-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.jl-app .jl-ex-item-text strong {
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.jl-app .jl-ex-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.jl-app .jl-ex-meta .jl-tag {
+  font-size: 10.5px;
+  padding: 0 6px;
+}
+.jl-app .jl-ex-detail {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.jl-app .jl-ex-header {
+  gap: 8px;
+}
+.jl-app .jl-ex-header > svg {
+  color: var(--jl-accent);
+}
+.jl-app .jl-ex-title {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.jl-app .jl-ex-solved-tag {
+  color: var(--jl-ok);
+  border-color: color-mix(in srgb, var(--jl-ok) 45%, var(--jl-line));
+  gap: 4px;
+}
+.jl-app .jl-statement {
+  display: grid;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.jl-app .jl-statement p {
+  margin: 0;
+}
+.jl-app .jl-statement ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.jl-app .jl-statement code,
+.jl-app .jl-ex-hint code,
+.jl-app .jl-ex-example code {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--jl-soft);
+  border: 1px solid color-mix(in srgb, var(--jl-line) 70%, transparent);
+  overflow-wrap: anywhere;
+}
+.jl-app .jl-ex-examples {
+  display: grid;
+  gap: 4px;
+  border-left: 2px solid var(--jl-line);
+  padding-left: 10px;
+}
+.jl-app .jl-ex-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.jl-app .jl-ex-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--jl-muted);
+  line-height: 1.5;
+}
+.jl-app .jl-ex-note svg {
+  color: var(--jl-accent);
+  margin-top: 2px;
+}
+.jl-app .jl-controls button.jl-run {
+  min-height: 36px;
+  padding: 6px 14px;
+}
+.jl-app .jl-ex-hints {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.jl-app .jl-ex-hint-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.jl-app .jl-ex-hint {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+  color: var(--jl-muted);
+  line-height: 1.5;
+}
+.jl-app .jl-ex-hint svg {
+  color: var(--jl-accent);
+  margin-top: 2px;
+}
+.jl-app .jl-ex-fail {
+  border-color: color-mix(in srgb, var(--jl-bad) 35%, var(--jl-line));
+}
+.jl-app .jl-ex-check-card {
+  padding: 10px 12px;
+  gap: 8px;
+}
+.jl-app .jl-ex-rows {
+  display: grid;
+  gap: 5px;
+}
+.jl-app .jl-ex-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12.5px;
+}
+.jl-app .jl-ex-row-label {
+  font-weight: 500;
+}
+.jl-app .jl-ex-row-detail {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  padding-left: 2px;
+}
+.jl-app .jl-ex-solution {
+  gap: 10px;
+}
+.jl-app .jl-ex-reveal {
+  margin-top: 2px;
+}
+@container (max-width: 720px) {
+  .jl-app .jl-ex-layout {
+    grid-template-columns: 1fr;
+  }
+  .jl-app .jl-ex-list {
+    display: flex;
+    max-height: none;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+  .jl-app button.jl-ex-item {
+    min-width: 170px;
+    width: auto;
+    flex: 1 0 170px;
+  }
+}

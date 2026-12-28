@@ -319,3 +319,59 @@ Newest entries go at the end. See `README.md` for the format and rules.
 - **Follow-up:** before E4, fetch the v0.9.3 SDK types for `registerProblemType` /
   `registerProblemRenderer` and test in a disposable practice session; confirm schema
   format accepted by the 0.9.3 host (TypeBox vs plain JSON schema).
+
+## 2026-12-28 — Practice verifier (E1) and Practice area (E2) shipped in 0.2.0
+
+- **Area:** lab-design
+- **Observation:** E1/E2 added a sandboxed exercise runner and a sidebar **Exercises** tab
+  (separate from the three lab categories). Files: `src/exercise-bank.js` (9 exercises,
+  backend-only), `src/verify.js` (CHECK_SOURCE, `parseCheckOutput`, `verifyExercise`),
+  `src/practice.js` (list/reveal/verify/progress), `src/progress.js` (versioned
+  `practice-progress.json`), plus five backend handles (`practiceList`, `practiceReveal`,
+  `practiceProgress`, `practiceMark`, `practiceVerify`).
+  Verifier facts:
+  - Test classes compile in the default package with the learner's code, bank helpers and
+    `Check.java` (`javac -proc:none -g`). `Check.eq/call/ok/run/throwsType/close` print
+    `jl-check {json}` lines; `Check.finish()` prints `jl-check END`. Missing END or non-zero
+    exit is a stopped run (`runtime_error`); `Check.call` catches exceptions per case.
+    Visible failures do not stop hidden checks from running (unless the suite errored).
+  - Clicking **Run sample tests** / **Submit** is the approval for practice
+    (`confirmed: true`); policy is the runtime import/token block plus `System.exit`, and
+    runs use the same `runRestricted` sandbox (4 s, 64 KiB, 128 MiB).
+    `practiceList` exposes only public metadata; solutions/explanations come from
+    `practiceReveal`; hidden test code never leaves the backend.
+  - `bytecode-not-contains` checks run `javap -p -c` only on user top-level classes (and
+    nested `$` classes), never on `Check` or test classes. Verified: starter
+    `Long total; total += value` emits `Long.valueOf` twice; primitive `long total` emits
+    only `Integer.intValue` (no `valueOf`), so the no-boxing check passes.
+  - Java gotchas found while writing tests: `String[].class.getName()` is
+    `[Ljava.lang.String;` — use `getClass().getComponentType().getName()` when testing
+    component type; an uncaught exception in a test main aborts the run (wrap expected
+    throws in `Check.throwsType` or try/catch); on JDK 21.0.11 an access-order
+    `LinkedHashMap` did refresh recency through `getOrDefault(1, -1)` (keys `[1, 3]` after
+    inserting 1, 2, 3 — so do not claim `getOrDefault` skips access order on modern JDKs);
+    the buggy `Counter` passes single-threaded visible tests and only hidden real-thread
+    checks (6 threads × 20,000 × 3 rounds) reveal the race.
+  - Progress: `practice-progress.json` stores per-exercise `{solved, attempts, hintsUsed,
+    solutionViewed, lastStatus, lastAttemptAt}`; writes use temp file + rename; a file with
+    a higher version is read-only (`writable: false`), corrupt/missing files start fresh.
+  - Tests: 59 pass, 0 fail (added `tests/exercises.test.js` — 12 tests including
+    solution-passes-all, starter-fails, hidden-only int-overflow failure, bytecode-check
+    failure, policy/compile error — plus 2 jsdom Practice UI tests and 1 bundled-backend
+    practice test). UI was previewed with jsdom → HTML → headless Firefox
+    (`/tmp/opencode/practice-*.png`): 228px exercise list + detail column, 4 tab rows, pass/
+    fail rows and solved styling look clean. Not yet verified inside the real LearnHarness
+    window after refresh.
+- **Evidence:** `src/verify.js`, `src/exercise-bank.js`, `src/practice.js`,
+  `src/progress.js`, `tests/exercises.test.js`, `tests/frontend.test.js`,
+  `tests/backend.test.js`; `/tmp/opencode/practice-fail.png`,
+  `/tmp/opencode/practice-solved.png`.
+- **Reuse:** language-agnostic patterns: plain-language-check helper protocol with an END
+  marker; click-to-run as approval for practice with sandbox still enforced; bytecode-
+  negative checks to verify performance claims deterministically; versioned progress file
+  with read-only newer versions; bank tests that iterate every exercise (solution passes,
+  starter fails). Language-specific parts: `Check` helper Java source, `javac` flags,
+  `javap` checks, Java exercises.
+- **Follow-up:** verify the Exercises tab in the real LearnHarness sidebar after refresh/
+  restart; then E3 (lesson flow), E5 (evidence follow-ups, e.g. open current draft in a
+  lab), E4 (native practice sessions via `registerProblemType`).

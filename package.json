@@ -1,8 +1,8 @@
 {
   "name": "learnharness-java-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Java Lab for LearnHarness. Master Java with local-JDK compiler introspection, approved runtime experiments and deterministic simulations.",
+  "description": "Java Lab for LearnHarness. Master Java with local-JDK compiler introspection, approved runtime experiments, deterministic simulations and curated practice exercises.",
   "type": "module",
   "license": "MIT",
   "engines": {
