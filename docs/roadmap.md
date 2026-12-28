@@ -20,6 +20,10 @@ Legend — **Category:** `compile` (no user code runs) · `runtime` (approved, s
 6. **D1 CI + macOS verification + first release** (S–M) — closes the only untested platform
    and turns the repo into something others can install from a release asset.
 
+If the goal shifts toward **guided teaching and LeetCode-style practice** first, the
+sequence is **E1 → E2 → E3 → E5**, then **E4** (native practice sessions) once the verifier
+and exercise bank are solid.
+
 ## Track A — New mastery labs
 
 | ID | Feature | Category | Effort | Value | Portable? |
@@ -153,6 +157,57 @@ Details worth remembering:
 - **C2** should stay lightweight: a gutter overlay plus simple token highlighting is enough;
   avoid a heavy editor dependency unless bundle size stays reasonable (current ZIP ≈ 2.6 MiB).
 
+## Track E — Teaching, practice & LeetCode-style exercises
+
+LearnHarness already ships a generic **Coding questions** core plugin (`coding-questions`,
+enabled by default) and the native practice-problem API (`registerProblemType` +
+`registerProblemRenderer`, present in v0.9.3). Core coding questions are generic,
+agent-authored and **not sandboxed**. Java Lab's angle is different: a curated Java-first
+exercise bank, sandboxed verification, and evidence follow-ups (bytecode, layout, benchmark,
+thread traces) that only this plugin can show. Do not rebuild a generic coding-question
+editor; build the Java-specific verifier and exercises, and plug them into both the Java Lab
+sidebar and native practice sessions.
+
+| ID | Feature | Effort | Value | Notes |
+| --- | --- | --- | --- | --- |
+| E1 | Sandboxed exercise verifier | M–L | ★★★ | Reusable `verifyJavaExercise(code, exercise)` engine: compile user class + plain-Java `Check` helper + test class in a temp dir, run under approval in the existing sandbox (4–6 s, 64 KiB, 128 MB), parse `jl-check pass/fail/...` rows. No JUnit. Also blocks `System.exit` and keeps the runtime import policy. |
+| E2 | Sidebar **Practice** area + curated bank | M–L | ★★★ | Separate from the three lab categories. Exercise list by topic/lab; statement, examples, starter editor, visible sample tests, **Run sample tests** / **Submit**, per-case pass/fail rows (expected vs actual, first failing assertion), hint ladder, solution + explanation after solving. Progress marks stored under `ctx.dataDirectory`. |
+| E3 | Guided lesson flow (explain → predict → try → verify → inspect) | M | ★★★ | Short concept card at the top of each lab (3–5 bullets + one prediction question), a “Now try” link to a matching exercise, and lab challenges as prediction prompts. Reuses lab challenges; no new quiz engine at first. |
+| E4 | Native practice sessions: `java_coding` problem type | L | ★★★ | `ctx.registerProblemType` (pose tool for the practice agent) + `ctx.registerProblemRenderer` (editor + submitted results in the host dock). Payload: statement, starter, tests, hidden tests, hints, constraints, optional structural checks. `processSubmission` calls E1 and returns finite observations; only the agent’s `conclude` grades. Verify schemas/rendering against v0.9.3 in a practice session. |
+| E5 | Evidence follow-ups (“Inspect my solution”) | M | ★★★ | After passing: one-click open the learner’s solution in **Bytecode**, **Layout**, **Benchmark** or **Threads**; deterministic checks where possible: “no boxing” (no `Integer.valueOf` in `javap`), “fits in 24 bytes” (JOL), “no `StringBuilder` in loop” — more honest than noisy timing thresholds. |
+| E6 | Progress, spaced review, quiz questions | M–L | ★★ | Attempt history per exercise, “review due” list, optional teaching question type for predict-output / spot-the-bug quizzes (only if core coding questions don’t cover the need). |
+
+### Exercise shapes (Java-first, not LeetCode grinding)
+
+- **Method task** — implement `Solution.solve(...)`; tests call it with inputs/expected values.
+- **Fix the bug** — failing tests reveal the misconception (e.g. `==` on strings, wrong `equals`
+  contract, missing `close`, leaking reference).
+- **Refactor under constraints** — tests pass, plus structural checks (no boxing, no allocation
+  in the loop, fit a layout budget, close in reverse order).
+- **Predict then verify** — learner predicts output/exception, then runs to confirm (ties to E3).
+- **Explain with evidence** — “why is this fast/slow?” answered by benchmark + bytecode diff.
+
+First bank (8–12): `equals`/`hashCode` contract, string pool/`==` fix, try-with-resources
+close order, `Map.get` unboxing NPE, make a counter safe (`AtomicInteger`/lock), generics
+signature task, custom exception with cause, LRU with `LinkedHashMap`, layout-budget class
+(JOL), no-boxing sum (bytecode check). Every exercise maps to a mastery outcome and an
+existing lab.
+
+### Design decisions to settle before E2/E4
+
+1. **Approval UX:** is clicking **Run/Submit** in the Practice area itself the approval (code
+   is visible, sandbox still applies, like the sidebar `run` handle), or does every attempt
+   show the review dialog? Recommended: the explicit Run/Submit click is the approval for
+   practice; agent tool calls outside practice keep the review queue.
+2. **Hidden tests:** what detail is shown on failure — full expected/actual, first mismatch
+   only, or pass/fail count? Recommended: full detail for visible tests, first mismatch for
+   hidden tests; observations sent to the model follow the same rule.
+3. **Test authoring for agent-posed problems:** the practice agent writes the test class in
+   the payload using the `Check` helper; validate compile-ability and bound test counts.
+4. **Duplication with core `coding-questions`:** leave core alone; Java Lab’s added value is
+   sandboxing + curated content + evidence links. Practice sessions can use `java_coding`
+   for Java-specific problems while generic questions stay on the core plugin.
+
 ## Track D — Verification, shipping & portability
 
 | ID | Feature | Effort | Value | Notes |
@@ -198,4 +253,4 @@ Details worth remembering:
 
 | ID | Status |
 | --- | --- |
-| A1–A6, B1–B8, C1–C7, D1–D5 | proposed |
+| A1–A6, B1–B8, C1–C7, D1–D5, E1–E6 | proposed |

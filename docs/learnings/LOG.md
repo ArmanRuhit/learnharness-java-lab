@@ -283,3 +283,39 @@ Newest entries go at the end. See `README.md` for the format and rules.
   when the tab bar spans multiple rows; a small status dot makes environment state scannable.
 - **Follow-up:** human checks the redesigned tab area in LearnHarness after refresh/restart;
   verify the pill contrast in the light theme too.
+
+## 2026-12-28 — LearnHarness practice-problem API and core coding-questions plugin
+
+- **Area:** learnharness-api
+- **Observation:** LearnHarness v0.9.3 already documents the plugin practice-problem
+  contract (`docs/plugin-problem-contract.md`, linked from `docs/plugin-authoring.md` in the
+  v0.9.3 tag) and ships a core plugin `coding-questions` (enabled by default in this
+  profile). Core `coding-questions` provides teaching questions and coding practice with a
+  syntax-colored editor, starter code, committed Markdown model solutions, and tests
+  written by the agent that run on submission — but explicitly **unsandboxed** ("run with
+  LearnHarness's user permissions and inherited environment") and generic across languages.
+  Its agent tools are `coding_question` (teacher only) and `coding_problem` (practice
+  agent). The native practice contract: backend `ctx.registerProblemType({ id, label,
+  contractVersion, tool: { toolName, description }, problemSchema, submissionSchema,
+  validateProblem?, validateSubmission?, processSubmission? })` where the host validates →
+  awaits `processSubmission` (returns finite JSON **observations**, not a verdict) → saves →
+  continues the practice agent; only the native `conclude` ends the problem and reveals
+  `modelSolution`. Frontend `ctx.registerProblemRenderer({ id, supportedContractVersions:
+  [1], mountSubmissionEditor(container, context), mountSubmitted(container, context),
+  formatProcessingBadge? })`; the host owns the dock, Submit button, thinking field,
+  draft retention, Ctrl/Cmd+Enter, and generation cleanup. Additive problems use the
+  native `conclude`; selected problem/conclusion pairs are a separate `practiceLifecycle`
+  mechanism. Schemas are TypeBox/JSON-schema-like; problem/submission validation is
+  synchronous and side-effect-free (no running code at pose time).
+- **Evidence:** `raw.githubusercontent.com/amosblomqvist/learnharness/v0.9.3/docs/plugin-problem-contract.md`,
+  `v0.9.3/plugins/coding-questions/README.md` and `manifest.json`; `plugins-state.json`
+  shows `coding-questions` enabled.
+- **Reuse:** LearnHarness-plugin-only. Design implication for Java Lab: do not rebuild a
+  generic code-question editor; differentiate with a curated Java-first bank, sandboxed
+  verification (`Check` helper + existing sandbox), and evidence follow-ups (bytecode/JOL/
+  benchmark). Integrate via `registerProblemType`/`registerProblemRenderer` later (E4) and
+  use the sidebar Practice area (E2) for model-free local practice. Core coding questions
+  can stay for generic questions.
+- **Follow-up:** before E4, fetch the v0.9.3 SDK types for `registerProblemType` /
+  `registerProblemRenderer` and test in a disposable practice session; confirm schema
+  format accepted by the 0.9.3 host (TypeBox vs plain JSON schema).
