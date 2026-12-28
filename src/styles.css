@@ -522,23 +522,44 @@
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 3px;
+  gap: 2px;
   font-size: 12px;
+  counter-reset: jl-frame;
 }
 .jl-app .jl-frame {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   align-items: center;
-  padding: 3px 7px;
+  padding: 3px 8px 3px 6px;
   border-radius: 6px;
+  counter-increment: jl-frame;
+}
+.jl-app .jl-frame::before {
+  content: counter(jl-frame);
+  min-width: 14px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--jl-muted);
 }
 .jl-app .jl-frame code {
   font-size: 12px;
 }
 .jl-app .jl-frame-top {
-  background: var(--jl-accent-soft);
+  background: color-mix(in srgb, var(--jl-accent) 8%, transparent);
+  box-shadow: inset 2px 0 0 var(--jl-accent);
   font-weight: 600;
+}
+.jl-app .jl-frame-top::before {
+  color: var(--jl-accent);
+}
+.jl-app .jl-push {
+  margin-left: auto;
+}
+.jl-app pre.jl-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
 }
 .jl-app .jl-nested-label {
   margin-top: 4px;

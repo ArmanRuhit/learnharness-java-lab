@@ -361,7 +361,7 @@ function exceptionHint(node) {
   return "Read the exception type, the message, and the first stack frame in your class.";
 }
 
-function exceptionBlock(node, depth = 0) {
+function exceptionBlock(node, depth = 0, tags = []) {
   const root = div(depth === 0 ? "jl-exception" : "jl-exception jl-nested");
   root.append(
     div(
@@ -371,6 +371,7 @@ function exceptionBlock(node, depth = 0) {
       node.type !== node.simpleType
         ? el("span", "jl-caption jl-symbol", node.type)
         : null,
+      ...tags.map((text) => el("span", "jl-tag jl-push", text)),
     ),
   );
   if (node.message)
@@ -388,6 +389,7 @@ function exceptionBlock(node, depth = 0) {
         index === 0 ? "jl-frame jl-frame-top" : "jl-frame",
         el("code", "", frame.method),
         el("span", "jl-muted", " (" + location + ")"),
+        index === 0 ? el("span", "jl-tag", "top") : null,
         frame.file === "Trace.java" ? el("span", "jl-tag", "helper") : null,
       );
       if (index === 0) item.title = "Where the exception was created";
@@ -420,14 +422,19 @@ function stdoutBlock(text, label = "stdout") {
     "details",
     "jl-details",
     el("summary", "", label),
-    el("pre", "jl-code", text),
+    el("pre", "jl-code jl-wrap", text),
   );
 }
 
 function exceptionView(out) {
   const root = div("jl-stack");
   if (out.exception) {
-    root.append(div("jl-card", exceptionBlock(out.exception, 0)));
+    root.append(
+      div(
+        "jl-card",
+        exceptionBlock(out.exception, 0, ["exit " + out.exitCode]),
+      ),
+    );
     for (const other of out.otherExceptions ?? [])
       root.append(
         div(
@@ -436,15 +443,9 @@ function exceptionView(out) {
             "jl-caption",
             other.thread ? `Thread "${other.thread}"` : "Another thread",
           ),
-          exceptionBlock(other.node, 1),
+          exceptionBlock(other.node, 1, ["exit " + out.exitCode]),
         ),
       );
-    root.append(
-      div(
-        "jl-caption",
-        `exit code ${out.exitCode} · first frame in bold · source compiled with javac -g`,
-      ),
-    );
   } else if (out.status === "ok") {
     root.append(
       div(
@@ -478,7 +479,7 @@ function exceptionView(out) {
         "details",
         "jl-details",
         el("summary", "", "Raw stderr"),
-        el("pre", "jl-code", out.stderr),
+        el("pre", "jl-code jl-wrap", out.stderr),
       ),
     );
   if (out.warning) root.append(el("pre", "jl-error", out.warning));
@@ -561,7 +562,12 @@ function resourcesView(out) {
     ),
   );
   if (out.exception)
-    root.append(div("jl-card", exceptionBlock(out.exception, 0)));
+    root.append(
+      div(
+        "jl-card",
+        exceptionBlock(out.exception, 0, ["exit " + out.exitCode]),
+      ),
+    );
   else if (out.status === "ok")
     root.append(
       div(
@@ -655,7 +661,7 @@ function benchmarkView(out) {
         "details",
         "jl-details",
         el("summary", "", "Raw JMH output"),
-        el("pre", "jl-code", out.raw),
+        el("pre", "jl-code jl-wrap", out.raw),
       ),
     );
   if (out.warning) root.append(el("pre", "jl-error", out.warning));

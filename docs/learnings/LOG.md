@@ -226,3 +226,33 @@ Newest entries go at the end. See `README.md` for the format and rules.
 - **Follow-up:** human verifies Java Lab in LearnHarness 0.9.3 (sidebar tabs, Analyze, Review
   dialog, inline tool rendering) and reports frontend errors; record the result here. UI is
   **UNVERIFIED** in the real host until then.
+
+## 2026-12-28 — Real LearnHarness 0.9.3 sidebar verified; first UI review fixes
+
+- **Area:** frontend
+- **Observation:** Java Lab loaded and ran in the real host (author screenshots of the
+  Exceptions tab): the sidebar view is centered, category groups render (COMPILE / RUNTIME /
+  SIMULATE), the header status shows `javac 21.0.11`, the Review & run dialog approved the
+  run, and the parsed result showed the helpful NPE message, top frame, program output and raw
+  stderr. Host CSS variables and dark theme work with the `.jl-app` scope. UI review findings
+  from the screenshots:
+  1. `Raw stderr` used `white-space: pre`, so a long exception line produced a horizontal
+     scrollbar inside the details box.
+  2. The first stack frame was a full-width amber block with no explicit marker; it read as a
+     large empty button.
+  3. The caption under the exception card (`exit code 1 · first frame in bold · source
+     compiled with javac -g`) duplicated information; the exit code belongs with the exception.
+  Changes made: `pre.jl-wrap` (`white-space: pre-wrap; overflow-wrap: anywhere`) for stdout,
+  raw stderr and raw JMH output; stack frames are numbered with a CSS counter and the top frame
+  has an 8% accent tint, a 2px inset accent bar and a `top` tag; `exit N` moved into the
+  exception header as a right-aligned tag (`.jl-push`); removed the caption line. Bytecode and
+  raw JOL keep horizontal scrolling because column alignment matters there.
+- **Evidence:** author screenshots (Exceptions tab, before/after review), `exceptionBlock` /
+  `exceptionView` / `stdoutBlock` in `src/frontend.js`, `.jl-frame*` / `.jl-wrap` / `.jl-push`
+  in `src/styles.css`; `npm test` still 44 pass, 0 fail.
+- **Reuse:** language-agnostic UI lessons: wrap raw runtime logs instead of horizontal scroll,
+  mark the top frame explicitly instead of a heavy fill, prefer header tags over caption lines,
+  keep monospace pre scrolling only for aligned output (bytecode, layout tables).
+- **Follow-up:** human refreshes the installed plugin and checks the remaining tabs (Bytecode,
+  Object layout, Types, Resources, Benchmark, Threads, Cache) and the inline tutor cards;
+  editor line numbers / syntax highlighting and mobile widths are not reviewed yet.
