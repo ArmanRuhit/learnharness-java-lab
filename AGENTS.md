@@ -9,7 +9,9 @@ separate plugins). C++ Lab is deliberately not part of this repository.
 1. This file.
 2. `docs/curriculum.md` — the labs, their mastery goals and status.
 3. `docs/learnings/LOG.md` — dated, evidence-backed facts from earlier sessions.
-4. `docs/portability.md` — which pieces are language-neutral and how learnings transfer to
+4. `docs/roadmap.md` — the feature plan: candidate labs, extensions, UX work and shipping
+   tasks with IDs, effort and status.
+5. `docs/portability.md` — which pieces are language-neutral and how learnings transfer to
    future Go, Rust and Python plugins.
 
 ## Store learnings (required)

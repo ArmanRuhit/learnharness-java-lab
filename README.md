@@ -82,7 +82,8 @@ npm run check     # prettier check
 ```
 
 See [AGENTS.md](AGENTS.md) for the architecture map and rules for future agents,
-[docs/curriculum.md](docs/curriculum.md) for mastery goals and backlog,
+[docs/curriculum.md](docs/curriculum.md) for mastery goals, [docs/roadmap.md](docs/roadmap.md)
+for the prioritized feature plan,
 [docs/portability.md](docs/portability.md) for what transfers to future Go/Rust/Python
 plugins, and [docs/learnings/LOG.md](docs/learnings/LOG.md) for verified findings.
 
