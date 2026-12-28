@@ -26,8 +26,12 @@ and exercise bank are solid.
 
 **Shipped in 0.2.0:** E1 (sandboxed exercise verifier with the `Check` helper and bytecode
 checks) and E2 (sidebar Practice area with 9 curated exercises, hints, solutions and
-progress). Next practice steps: E3 lesson flow, E5 evidence follow-ups, E4 native practice
-sessions.
+progress).
+**Shipped in 0.3.0:** E3 (lesson cards with concept bullets, prediction prompt/input and
+Now-try links) and E5 (deterministic JOL layout-size check, 10th exercise “Fit the snapshot
+in 24 bytes”, related-lab link, and “Inspect your solution” buttons that open the learner's
+current code in Bytecode / Object layout / Benchmark). Next practice step: E4 native
+practice sessions via `registerProblemType`.
 
 ## Track A — New mastery labs
 
@@ -177,9 +181,9 @@ sidebar and native practice sessions.
 | --- | --- | --- | --- | --- |
 | E1 | Sandboxed exercise verifier | M–L | ★★★ | **Shipped (0.2.0).** `src/verify.js`: compile user class + plain-Java `Check` helper + test class in a temp dir, run under approval in the existing sandbox (4 s, 64 KiB, 128 MB), parse `jl-check` rows until `jl-check END`. No JUnit. Blocks `System.exit`, keeps the runtime import policy, and supports `bytecode-not-contains` checks via `javap`. |
 | E2 | Sidebar **Practice** area + curated bank | M–L | ★★★ | **Shipped (0.2.0).** Separate from the three lab categories. 9 exercises in `src/exercise-bank.js`; list, statement, examples, starter editor, **Run sample tests** / **Submit**, per-case pass/fail rows, hint ladder, solution reveal after a first run, progress in `<ctx.dataDirectory>/practice-progress.json`. |
-| E3 | Guided lesson flow (explain → predict → try → verify → inspect) | M | ★★★ | Short concept card at the top of each lab (3–5 bullets + one prediction question), a “Now try” link to a matching exercise, and lab challenges as prediction prompts. Reuses lab challenges; no new quiz engine at first. |
+| E3 | Guided lesson flow (explain → predict → try → verify → inspect) | M | ★★★ | **Shipped (0.3.0).** `lessons` in `src/shared.js`: 3–5 concept bullets, one prediction prompt + optional free-text prediction input (kept per lab draft), and “Now try” buttons that open the matching exercise (or Browse practice for Benchmark). Lab challenges remain visible; no quiz engine yet. |
 | E4 | Native practice sessions: `java_coding` problem type | L | ★★★ | `ctx.registerProblemType` (pose tool for the practice agent) + `ctx.registerProblemRenderer` (editor + submitted results in the host dock). Payload: statement, starter, tests, hidden tests, hints, constraints, optional structural checks. `processSubmission` calls E1 and returns finite observations; only the agent’s `conclude` grades. Verify schemas/rendering against v0.9.3 in a practice session. |
-| E5 | Evidence follow-ups (“Inspect my solution”) | M | ★★★ | After passing: one-click open the learner’s solution in **Bytecode**, **Layout**, **Benchmark** or **Threads**; deterministic checks where possible: “no boxing” (no `Integer.valueOf` in `javap`), “fits in 24 bytes” (JOL), “no `StringBuilder` in loop” — more honest than noisy timing thresholds. |
+| E5 | Evidence follow-ups (“Inspect my solution”) | M | ★★★ | **Shipped (0.3.0).** Solved exercises show inspect buttons: **Open in Bytecode**, **Open in Object layout**, and Benchmark when the solution matches the `a`/`b` signature; the learner's current draft is prefilled (layout record = first top-level type). Related-lab button on every exercise. Static checks now include `layout-max-size` (JOL in the sandbox) besides `bytecode-not-contains`, verified by the new **Fit the snapshot in 24 bytes** exercise (starter 40 B → target ≤ 24 B). |
 | E6 | Progress, spaced review, quiz questions | M–L | ★★ | Attempt history per exercise, “review due” list, optional teaching question type for predict-output / spot-the-bug quizzes (only if core coding questions don’t cover the need). |
 
 ### Exercise shapes (Java-first, not LeetCode grinding)
@@ -259,4 +263,5 @@ existing lab.
 | ID | Status |
 | --- | --- |
 | E1, E2 | done in 0.2.0 (9 exercises) |
-| A1–A6, B1–B8, C1–C7, D1–D5, E3–E6 | proposed |
+| E3, E5 | done in 0.3.0 (lessons, layout check, 10 exercises, inspect buttons) |
+| A1–A6, B1–B8, C1–C7, D1–D5, E4, E6 | proposed |

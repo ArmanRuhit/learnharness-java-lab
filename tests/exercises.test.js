@@ -25,7 +25,7 @@ import {
 import { detectJdk } from "../src/jdk.js";
 import { sandboxKind } from "../src/sandbox.js";
 import { setPluginDirectory } from "../src/assets.js";
-import { tools } from "../src/shared.js";
+import { lessons, tools, toolNames } from "../src/shared.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 setPluginDirectory(resolve(root, "dist"));
@@ -81,11 +81,64 @@ test("exercise bank entries are complete and unique", () => {
       assert.ok(helper.code.includes("class "));
     }
     for (const check of exercise.checks ?? []) {
-      assert.equal(check.kind, "bytecode-not-contains");
-      assert.ok(check.label && check.patterns?.length && check.message);
+      assert.ok(check.label, exercise.id + " check label");
+      if (check.kind === "bytecode-not-contains") {
+        assert.ok(check.patterns?.length && check.message, exercise.id);
+      } else if (check.kind === "layout-max-size") {
+        assert.match(check.className, /^[A-Za-z_$][\w$]*$/);
+        assert.ok(Number.isInteger(check.limit) && check.limit > 0);
+        assert.ok(
+          exercise.starter.includes("class " + check.className),
+          exercise.id,
+        );
+      } else {
+        assert.fail(exercise.id + " has unknown check kind " + check.kind);
+      }
     }
   }
-  assert.ok(exercises.length >= 8);
+  assert.ok(exercises.length >= 10);
+});
+
+test("every lab has a lesson with concept bullets, a prediction and mapped exercises", () => {
+  assert.deepEqual(Object.keys(lessons).sort(), [...toolNames].sort());
+  for (const name of toolNames) {
+    const lesson = lessons[name];
+    assert.ok(lesson, name + " lesson");
+    assert.ok(
+      Array.isArray(lesson.explain) &&
+        lesson.explain.length >= 3 &&
+        lesson.explain.length <= 5,
+      name + " explain bullets",
+    );
+    assert.ok(
+      lesson.explain.every(
+        (line) => typeof line === "string" && line.length > 20,
+      ),
+    );
+    assert.ok(typeof lesson.predict === "string" && lesson.predict.length > 20);
+    assert.ok(Array.isArray(lesson.exercises));
+    for (const id of lesson.exercises)
+      assert.ok(exerciseById(id), `${name} maps to unknown exercise ${id}`);
+  }
+  for (const exercise of exercises)
+    assert.ok(
+      lessons[exercise.lab].exercises.includes(exercise.id),
+      `${exercise.id} is linked from ${exercise.lab}`,
+    );
+  const list = listExercises();
+  assert.deepEqual(
+    list.find((exercise) => exercise.id === "close-every-path").inspectLabs,
+    [],
+  );
+  assert.deepEqual(
+    list.find((exercise) => exercise.id === "snapshot-layout").inspectLabs,
+    ["java_bytecode", "java_layout"],
+  );
+  assert.ok(
+    list
+      .find((exercise) => exercise.id === "sum-without-boxing")
+      .inspectLabs.includes("java_bytecode"),
+  );
 });
 
 test("public listing never exposes tests, solutions or explanations", () => {
@@ -111,6 +164,7 @@ test("public listing never exposes tests, solutions or explanations", () => {
     "hints",
     "hasHidden",
     "checks",
+    "inspectLabs",
   ]);
   for (const item of list)
     for (const key of Object.keys(item))
@@ -382,6 +436,29 @@ class Sums {
         (row) => row.status === "fail" && row.label.includes("overflow"),
       ),
     );
+  },
+);
+
+test(
+  "layout check measures HotSpot instance size with JOL",
+  runtimeTest,
+  async () => {
+    const exercise = exerciseById("snapshot-layout");
+    const starter = await run(exercise, exercise.starter);
+    assert.equal(starter.status, "failed");
+    assert.ok(starter.suites[0].rows.every((row) => row.status === "pass"));
+    const failing = starter.checks.find(
+      (check) => check.kind === "layout-max-size",
+    );
+    assert.equal(failing.pass, false);
+    assert.match(failing.detail, /40 bytes/);
+    const solution = await run(exercise, exercise.solution, { hidden: true });
+    assert.equal(solution.status, "passed");
+    const passing = solution.checks.find(
+      (check) => check.kind === "layout-max-size",
+    );
+    assert.equal(passing.pass, true);
+    assert.match(passing.detail, /24 bytes/);
   },
 );
 

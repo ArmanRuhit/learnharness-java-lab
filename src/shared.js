@@ -161,4 +161,100 @@ static long b(long x) {
   },
 };
 
+// E3 guided lesson cards: a short concept (3–5 bullets), one prediction prompt,
+// and the practice exercises that match the lab. Kept separate from `tools` so the
+// backend tool descriptions stay focused; the frontend renders these at the top of
+// each lab tab.
+export const lessons = {
+  java_bytecode: {
+    explain: [
+      "`javac` compiles Java into JVM bytecode instructions, not CPU machine code; `javap` reads that bytecode back.",
+      "Lambdas and string concatenation compile to `invokedynamic` plus a bootstrap method, and the lambda body lives in a synthetic `lambda$...` method.",
+      "An enhanced `for` loop over a `List` becomes an `Iterator` loop with `checkcast` and unboxing — that is where autoboxing costs hide.",
+      "`--release` changes the class-file target (Java 8 = major 52, Java 21 = major 65) and what `javac` is allowed to emit.",
+      "The JIT turns bytecode into machine code later, at runtime — that is the Benchmark lab's job.",
+    ],
+    predict:
+      "Before pressing Analyze, predict: how many `invokedynamic` instructions will `BytecodeSample` contain at Java 21, and which methods will use them?",
+    exercises: ["sum-without-boxing"],
+  },
+  java_layout: {
+    explain: [
+      "Every HotSpot object starts with a header: an 8-byte mark word and, with compressed class pointers, a 4-byte class pointer.",
+      "References are 4 bytes while compressed oops are on; turn them off and each reference grows to 8 bytes.",
+      "HotSpot reorders fields by size and alignment: source order does not decide memory order, and the gaps become padding.",
+      "Instance size is rounded up to an 8-byte boundary; JOL reports internal padding and external alignment gaps separately.",
+    ],
+    predict:
+      "Before analyzing, predict: how many bytes will `Sample` use with default flags? If you reorder the fields in the source, does the size or layout change?",
+    exercises: ["snapshot-layout"],
+  },
+  java_types: {
+    explain: [
+      "Every expression has a static type decided by `javac`; `var` only infers that type from the initializer — it is not dynamic typing.",
+      "Overloads are chosen at compile time; the table shows exactly which method signature won.",
+      "Generic type arguments are erased: `List<String>` is a plain `List` at runtime, and the `String` check happens where elements are read.",
+      "A conditional expression that mixes reference types can produce an intersection type: the most specific common supertype.",
+    ],
+    predict:
+      "Before analyzing, predict: what will `var total` and `var names` be, and which marked expression produces an intersection type?",
+    exercises: ["equals-contract", "string-comparison", "generic-swap"],
+  },
+  java_exceptions: {
+    explain: [
+      "The JVM throws objects; the top stack frame shows where the exception was created, not where it was caught.",
+      "Modern Java builds a helpful `NullPointerException` message that names the null expression — compile with `-g` so local variables are named.",
+      "`Caused by:` shows the underlying failure; `Suppressed:` holds failures such as `close()` throwing while another exception was already unwinding.",
+      "An uncaught exception ends `main` with exit code 1. Integer overflow is never an exception — it wraps silently.",
+    ],
+    predict:
+      "Before running, predict: which line throws, and what exact variable name will the helpful message mention?",
+    exercises: ["withdraw-validation", "word-count-npe"],
+  },
+  java_resources: {
+    explain: [
+      "Java has no deterministic destructors; `try-with-resources` is how you guarantee cleanup at the end of a block.",
+      "Resources close in reverse order of opening, even when the block throws.",
+      "If `close()` itself throws, the original exception stays primary and close failures attach as suppressed exceptions.",
+      "`Trace` here records every open and close; `new Trace(label, true)` throws on close so you can watch that rule.",
+    ],
+    predict:
+      "Before running, predict the order of the four `open`/`close` events. Then make `b` throw on close: which exception reaches `main`?",
+    exercises: ["close-every-path"],
+  },
+  java_benchmark: {
+    explain: [
+      "The JIT compiles hot methods while the program runs: early calls are interpreted or C1-compiled and get faster later — hence warmups.",
+      "JMH forks a fresh JVM, runs warmup iterations, then measures each benchmark in its own loop and reports nanoseconds per call.",
+      "A pure call on a fixed input can be hoisted or constant-folded; this harness chains `x = f(x) | 1` so every result feeds the next call.",
+      "Per-iteration values and error bars matter more than one score; small differences are noise, not proof.",
+    ],
+    predict:
+      "Before running, predict: will `a(x)` and `b(x)` compile to the same machine work after inlining? Which do you expect faster?",
+    exercises: [],
+  },
+  java_threads: {
+    explain: [
+      "`load`, `add N`, `store` model an ordinary read-modify-write; another thread can run between any two steps.",
+      "`fetch_add N` is one atomic step; `lock`/`unlock` model a mutex, and blocking can deadlock when threads lock in different orders.",
+      "Serial and round-robin are only two schedules; the manual stepper lets you search for the others.",
+      "This model is sequentially consistent; real Java adds visibility and reordering rules, covered in the planned Memory Model lab.",
+    ],
+    predict:
+      "Before pressing Simulate, predict the final counter for the serial and round-robin schedules. Then find a manual schedule that also ends at 1.",
+    exercises: ["thread-safe-counter"],
+  },
+  java_cache: {
+    explain: [
+      "Each address maps to a block (`address / lineSize`), a set (`block % sets`) and a tag; the cache starts cold.",
+      "A one-way set-associative cache keeps one block per set; a miss evicts the least recently used block (LRU).",
+      "Addresses that map to the same set fight over it: conflict misses disappear when the set gains ways.",
+      "Hits and misses count accesses here, and each access reads a single byte.",
+    ],
+    predict:
+      "Before pressing Simulate, predict hits and misses for the default sample with 1 way. How many hits do you expect with 2 ways?",
+    exercises: ["lru-cache"],
+  },
+};
+
 export const toolNames = Object.keys(tools);

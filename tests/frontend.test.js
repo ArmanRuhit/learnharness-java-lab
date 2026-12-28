@@ -569,7 +569,7 @@ test("practice area: load, run samples, hints, submit, solution and progress", a
     "exercise list",
   );
   const exercises = listExercises();
-  assert.equal(container.querySelectorAll(".jl-ex-item").length, 9);
+  assert.equal(container.querySelectorAll(".jl-ex-item").length, 10);
 
   const first = exercises[0];
   const detail = () => container.querySelector(".jl-ex-detail");
@@ -708,6 +708,33 @@ class Names {
   );
   assert.ok(container.querySelector(".jl-ex-solution"));
 
+  // E5: after solving, inspect buttons open the learner's code in a lab.
+  const inspect = container.querySelector(".jl-ex-inspect");
+  assert.ok(inspect, "inspect card appears after solving");
+  assert.match(inspect.textContent, /Inspect your solution/);
+  assert.ok(findButton(inspect, "Open in Bytecode"));
+  assert.ok(findButton(inspect, "Open in Object layout"));
+  findButton(inspect, "Open in Bytecode").click();
+  assert.equal(
+    findButton(container, "Bytecode").getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.match(
+    container.querySelector("textarea.jl-code").value,
+    /Objects\.equals/,
+  );
+  assert.equal(container.querySelector(".jl-results").textContent, "");
+  assert.ok(container.querySelector(".jl-lesson"), "bytecode lesson visible");
+  findButton(container, "Exercises").click();
+  assert.match(
+    container.querySelector(".jl-practice-result")?.textContent ?? "",
+    /All checks passed/,
+  );
+  assert.match(
+    detail().querySelector("textarea.jl-code").value,
+    /Objects\.equals/,
+  );
+
   // Reset restores the starter and clears the result.
   detail().querySelector("button.jl-reset").click();
   assert.equal(
@@ -715,6 +742,104 @@ class Names {
     stringEx.starter,
   );
   assert.equal(container.querySelector(".jl-practice-result"), null);
+
+  unmount();
+  controller.abort();
+  container.remove();
+});
+
+test("E3: lesson card shows concept, prediction input and working Now try links", async () => {
+  const harness = createHarness();
+  activate(harness.ctx);
+  const container = document.createElement("div");
+  document.body.append(container);
+  const controller = new AbortController();
+  const unmount = harness.view.mount(container, controller.signal);
+
+  await waitFor(
+    () =>
+      [...container.querySelectorAll(".jl-now-try")].some((item) =>
+        item.textContent.includes("Now try: Sum without boxing in the loop"),
+      ),
+    "bytecode Now try label",
+  );
+  const lesson = container.querySelector(".jl-lesson");
+  assert.ok(lesson);
+  assert.equal(lesson.open, true);
+  assert.match(
+    lesson.querySelector(".jl-lesson-summary").textContent,
+    /Concept/,
+  );
+  assert.equal(lesson.querySelectorAll(".jl-lesson-list li").length, 5);
+  assert.match(
+    lesson.querySelector(".jl-lesson-list").textContent,
+    /invokedynamic/,
+  );
+  assert.match(
+    lesson.querySelector(".jl-predict-question").textContent,
+    /Before pressing Analyze/,
+  );
+
+  // Prediction text and the collapsible state stay with the draft when switching tabs.
+  const predict = lesson.querySelector(".jl-predict-input");
+  predict.value = "two invokedynamic instructions";
+  predict.dispatchEvent(new dom.window.Event("input"));
+  findButton(container, "Types").click();
+  assert.equal(
+    container.querySelector(".jl-predict-input").value,
+    "",
+    "other labs have their own prediction draft",
+  );
+  findButton(container, "Bytecode").click();
+  assert.equal(
+    container.querySelector(".jl-predict-input").value,
+    "two invokedynamic instructions",
+  );
+
+  // Now try from Types opens the matching exercise.
+  findButton(container, "Types").click();
+  const nowTry = [...container.querySelectorAll(".jl-now-try")];
+  const typesNowTry = nowTry.find((item) =>
+    item.textContent.includes("Now try: Make Point a value type"),
+  );
+  assert.ok(typesNowTry, "Types lesson links to equals-contract");
+  assert.ok(
+    nowTry.some((item) =>
+      item.textContent.includes(
+        "Now try: Write a generic swap that returns a copy",
+      ),
+    ),
+  );
+  typesNowTry.click();
+  await waitFor(
+    () =>
+      /Make Point a value type/.test(
+        container.querySelector(".jl-ex-detail")?.textContent ?? "",
+      ),
+    "exercise opened from lesson",
+  );
+  assert.equal(
+    findButton(container, "Exercises").getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(
+    container.querySelector(".jl-ex-detail textarea.jl-code").value,
+    listExercises().find((exercise) => exercise.id === "equals-contract")
+      .starter,
+  );
+
+  // Benchmark has no exercise yet and falls back to browsing practice.
+  findButton(container, "Benchmark").click();
+  const browse = findButton(
+    container.querySelector(".jl-lesson"),
+    "Browse practice exercises",
+  );
+  assert.ok(browse);
+  browse.click();
+  await waitFor(
+    () => container.querySelector(".jl-ex-detail"),
+    "practice opened from Benchmark",
+  );
 
   unmount();
   controller.abort();

@@ -974,3 +974,130 @@
     flex: 1 0 170px;
   }
 }
+
+/* E3 lesson cards ----------------------------------------------------- */
+
+.jl-app .jl-lesson {
+  border: 1px solid var(--jl-line);
+  border-radius: 12px;
+  background: var(--jl-soft);
+  min-width: 0;
+}
+.jl-app .jl-lesson-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+}
+.jl-app .jl-lesson-summary::-webkit-details-marker {
+  display: none;
+}
+.jl-app .jl-lesson-summary::after {
+  content: "▾";
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--jl-muted);
+}
+.jl-app .jl-lesson:not([open]) .jl-lesson-summary::after {
+  content: "▸";
+}
+.jl-app .jl-lesson-summary svg {
+  color: var(--jl-accent);
+}
+.jl-app .jl-lesson-summary .jl-caption {
+  margin-left: 2px;
+}
+.jl-app .jl-lesson-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+.jl-app .jl-lesson-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.jl-app .jl-lesson-list code,
+.jl-app .jl-predict-question code {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--jl-bg);
+  border: 1px solid color-mix(in srgb, var(--jl-line) 70%, transparent);
+  overflow-wrap: anywhere;
+}
+.jl-app .jl-predict {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  border-left: 2px solid var(--jl-accent);
+  padding: 2px 0 2px 10px;
+}
+.jl-app .jl-predict > svg {
+  color: var(--jl-accent);
+  margin-top: 3px;
+}
+.jl-app .jl-predict-body {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.jl-app .jl-predict-body strong {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jl-muted);
+}
+.jl-app input.jl-predict-input {
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--jl-line);
+  background: var(--jl-bg);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: text;
+}
+.jl-app .jl-now-try-row {
+  margin-top: 2px;
+}
+.jl-app button.jl-now-try {
+  border-radius: 999px;
+  min-height: 30px;
+  padding: 4px 11px;
+  font-size: 12px;
+  background: var(--jl-accent-soft);
+  border-color: color-mix(in srgb, var(--jl-accent) 35%, var(--jl-line));
+  color: var(--jl-accent);
+  font-weight: 500;
+}
+.jl-app button.jl-now-try:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jl-accent) 22%, transparent);
+}
+.jl-app button.jl-ex-lab-link {
+  margin-left: auto;
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+.jl-app .jl-ex-inspect {
+  gap: 8px;
+}
+.jl-app .jl-ex-inspect > .jl-row svg {
+  color: var(--jl-accent);
+}
+.jl-app button.jl-inspect-button {
+  min-height: 32px;
+  font-size: 12.5px;
+}

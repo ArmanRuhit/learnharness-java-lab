@@ -14,7 +14,12 @@ This is a personal, local-only plugin: no network requests, no API keys, no tele
 | **Object layout** — JOL offsets, header, padding, compressed oops | **Resources** — `try-with-resources` close order, suppressed exceptions | **Cache** — set-associative LRU, conflict misses |
 | **Types** — `JAVA_LAB(expr)` types, overloads, erasure, `var` | **Benchmark** — JMH warmup, forks, ns/op per iteration | |
 
-**Practice · Exercises** (sidebar tab, no model needed) — nine Java-first exercises with
+Every lab tab opens with a **Concept** card: 3–5 bullets, one “Predict first” prompt with an
+optional prediction box, and **Now try** buttons that jump to matching exercises. Solved
+exercises get **Inspect your solution** buttons that open your current code in Bytecode,
+Object layout or Benchmark without retyping it.
+
+**Practice · Exercises** (sidebar tab, no model needed) — ten Java-first exercises with
 statements, examples, starter code, **Run sample tests** and **Submit** (hidden checks),
 per-case pass/fail feedback, hints, solutions and saved progress:
 
@@ -29,6 +34,7 @@ per-case pass/fail feedback, hints, solutions and saved progress:
 | Write a generic swap that returns a copy | Generics | runtime component type, input not mutated |
 | Implement an LRU cache | Collections | O(1) `get`/`put`, eviction order (LeetCode 146) |
 | Sum without boxing in the loop | Bytecode & performance | bytecode check: no `valueOf`; hidden overflow test |
+| Fit the snapshot in 24 bytes | Object layout | JOL check: instance size ≤ 24 B; hidden boundary tests |
 
 ## Requirements
 
@@ -72,11 +78,14 @@ the sidebar without a model.
   counter at 1, then fix it with `fetch_add 1`."
 - **Cache** (`java_cache`) — "Simulate these byte reads with one way, then two ways."
 
-In the sidebar, open the **Exercises** tab under **Practice**: pick an exercise, edit the
-starter code, **Run sample tests** for quick feedback, then **Submit** to add hidden checks.
-Clicks on these buttons are the approval for the sandboxed run. Hints reveal one at a time;
-the solution and explanation unlock after your first run. Progress is stored in the plugin
-data folder (`practice-progress.json`) and survives restarts.
+In the sidebar, read the **Concept** card at the top of a lab, write your prediction, press
+**Analyze**, then follow **Now try** to the matching exercise. In the **Exercises** tab:
+pick an exercise, edit the starter code, **Run sample tests** for quick feedback, then
+**Submit** to add hidden checks. Clicks on these buttons are the approval for the sandboxed
+run. Hints reveal one at a time; the solution and explanation unlock after your first run;
+once solved, **Inspect your solution** opens your code in the Bytecode, Object layout or
+Benchmark lab. Progress is stored in the plugin data folder (`practice-progress.json`) and
+survives restarts.
 
 ## Trust and limits
 
@@ -90,8 +99,10 @@ data folder (`practice-progress.json`) and survives restarts.
 - Practice exercises compile your solution together with bank-owned test classes and the
   injected `Check` helper, then run in the same sandbox (4 seconds, 64 KiB output, 128 MB
   heap). They use the same import policy as runtime labs and also block `System.exit`.
-  Hidden tests and solutions never reach the page until you reveal the solution; progress
-  is kept in `practice-progress.json` in the plugin data directory.
+  Static checks inspect the compiled bytecode (`javap`) and, for layout exercises, the
+  HotSpot instance size with JOL in the sandbox. Hidden tests and solutions never reach the
+  page until you reveal the solution; progress is kept in `practice-progress.json` in the
+  plugin data directory.
 - Only self-contained default-package snippets up to 12,000 characters are accepted, with
   enumerated options only. Import policy allows JDK packages; runtime labs block file,
   network, reflection and process APIs as a clear early filter — the sandbox is the real

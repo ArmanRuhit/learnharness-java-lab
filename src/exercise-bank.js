@@ -909,6 +909,144 @@ class Sums {
     explanation:
       "`Long total += value` compiles to `total = Long.valueOf(total.longValue() + value.intValue())` — a new boxed object per iteration. With `long total`, the loop only unboxes `Integer.intValue()` and widens to `long`; no allocation happens. The hidden tests also catch an `int` accumulator, which would overflow on large values.",
   },
+  {
+    id: "snapshot-layout",
+    title: "Fit the snapshot in 24 bytes",
+    topic: "Object layout",
+    lab: "java_layout",
+    difficulty: "stretch",
+    statement: [
+      "`Snapshot` stores a tag (`0..3`), a boolean, a version (`0..30000`) and an id (`0..1,000,000`). The starter uses `long` fields and takes 40 bytes on HotSpot with default flags.",
+      "",
+      "Change the field types so an instance fits in **at most 24 bytes** with default compressed oops. Keep the class name, the constructor signature `Snapshot(boolean active, long tag, long id, int version)` and the accessor methods.",
+      "",
+      "Callers guarantee the ranges above; narrowing fields is allowed as long as the accessors still return the right values.",
+    ].join("\n"),
+    examples: [
+      {
+        call: "new Snapshot(true, 3, 1_000_000L, 30_000).tag()",
+        result: "3L",
+      },
+      {
+        call: "HotSpot instance size with default flags",
+        result: "starter 40 B → target at most 24 B",
+      },
+    ],
+    starter: `class Snapshot {
+    private long tag;
+    private long id;
+    private boolean active;
+    private int version;
+
+    Snapshot(boolean active, long tag, long id, int version) {
+        this.active = active;
+        this.tag = tag;
+        this.id = id;
+        this.version = version;
+    }
+
+    boolean active() {
+        return active;
+    }
+
+    long tag() {
+        return tag;
+    }
+
+    long id() {
+        return id;
+    }
+
+    int version() {
+        return version;
+    }
+}
+`,
+    checks: [
+      {
+        kind: "layout-max-size",
+        label: "Instance size at most 24 bytes",
+        className: "Snapshot",
+        limit: 24,
+      },
+    ],
+    visible: {
+      name: "SnapshotTests",
+      code: `class SnapshotTests {
+    public static void main(String[] args) {
+        Snapshot snapshot = new Snapshot(true, 3L, 1_000_000L, 30_000);
+        Check.eq("active", true, snapshot.active());
+        Check.eq("tag", 3L, snapshot.tag());
+        Check.eq("id", 1_000_000L, snapshot.id());
+        Check.eq("version", 30_000, snapshot.version());
+        Snapshot empty = new Snapshot(false, 0L, 0L, 0);
+        Check.eq("inactive", false, empty.active());
+        Check.eq("zero tag", 0L, empty.tag());
+        Check.eq("zero id", 0L, empty.id());
+        Check.eq("zero version", 0, empty.version());
+        Check.finish();
+    }
+}
+`,
+    },
+    hidden: {
+      name: "SnapshotHiddenTests",
+      code: `class SnapshotHiddenTests {
+    public static void main(String[] args) {
+        Snapshot first = new Snapshot(true, 2L, 999_999L, 1);
+        Snapshot second = new Snapshot(false, 3L, 123_456L, 42);
+        Check.eq("first active", true, first.active());
+        Check.eq("second active", false, second.active());
+        Check.eq("first tag", 2L, first.tag());
+        Check.eq("second tag", 3L, second.tag());
+        Check.eq("first id", 999_999L, first.id());
+        Check.eq("second id", 123_456L, second.id());
+        Check.eq("first version", 1, first.version());
+        Check.eq("second version", 42, second.version());
+        Check.eq("instances stay independent", 3L, second.tag());
+        Check.finish();
+    }
+}
+`,
+    },
+    hints: [
+      "Count bytes before editing: with default flags the header is 12 bytes (8 mark + 4 class) and each reference is 4 bytes. The field budget is 24 − 12 = 12 bytes.",
+      "`tag` only needs `byte` (0..3), `active` is already `boolean`, `version` fits in `short` (up to 32767), and `id` up to 1,000,000 fits in `int`.",
+      "Cast into the narrower fields in the constructor; the accessors can keep returning `long` and `int` because Java widens automatically.",
+    ],
+    solution: `class Snapshot {
+    private byte tag;
+    private int id;
+    private boolean active;
+    private short version;
+
+    Snapshot(boolean active, long tag, long id, int version) {
+        this.active = active;
+        this.tag = (byte) tag;
+        this.id = (int) id;
+        this.version = (short) version;
+    }
+
+    boolean active() {
+        return active;
+    }
+
+    long tag() {
+        return tag;
+    }
+
+    long id() {
+        return id;
+    }
+
+    int version() {
+        return version;
+    }
+}
+`,
+    explanation:
+      "With compressed oops the header is 12 bytes, so a 24-byte object has 12 bytes for fields. `byte` (1) + `short` (2) + `int` (4) + `boolean` (1) = 8 bytes of fields, which fits with 4 bytes of trailing alignment padding. HotSpot reorders the fields itself (int, short, byte, boolean here), so source order does not matter — field types do. The original `long tag` and `long id` cost 16 bytes instead of 8 and push the object to 40 bytes.",
+  },
 ];
 
 export const exerciseTopics = [

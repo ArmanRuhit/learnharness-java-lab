@@ -1,9 +1,10 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { compileJava, cleanEnv, exec, scrub, withJdk } from "./jdk.js";
 import { runRestricted } from "./sandbox.js";
 import { sourceFileName, topLevelTypes } from "./javasource.js";
 import { validatePracticeCode } from "./policy.js";
+import { pluginAssets } from "./assets.js";
 
 /**
  * Plain-Java test helper compiled next to the learner's solution and test class.
@@ -252,8 +253,7 @@ async function runSuite(state, classes, kind, testName, signal) {
   }
 }
 
-async function runBytecodeChecks(state, classes, userTypes, checks, signal) {
-  if (!checks?.length) return [];
+async function bytecodeFor(state, classes, userTypes, signal) {
   const { jdk, dir } = state;
   const files = await readdir(classes, { recursive: true });
   const names = files
@@ -278,20 +278,93 @@ async function runBytecodeChecks(state, classes, userTypes, checks, signal) {
     );
     if (disassembled.code === 0) bytecode += "\n" + disassembled.stdout;
   }
-  const results = [];
-  for (const check of checks) {
-    if (check.kind !== "bytecode-not-contains") continue;
-    const found = (check.patterns ?? []).find((pattern) =>
-      bytecode.includes(pattern),
+  return bytecode;
+}
+
+async function layoutSizeCheck(state, classes, check, signal) {
+  const { jdk, dir } = state;
+  try {
+    const assets = pluginAssets();
+    const classpath = [assets.jol, assets.jar, classes].join(delimiter);
+    const run = await runRestricted(jdk, dir, {
+      readPaths: [assets.jol, assets.jar, classes],
+      args: [
+        "-XX:+UseCompressedOops",
+        "-XX:+UseCompressedClassPointers",
+        "-Xmx128m",
+        "-cp",
+        classpath,
+        "javalab.JolProbe",
+        check.className,
+      ],
+      signal,
+      timeoutMs: 8000,
+      maxOutputBytes: 128 * 1024,
+      timeoutMessage: "Layout check exceeded 8 seconds and was stopped.",
+    });
+    const size = Number(
+      /Instance size:\s+(\d+)\s+bytes/.exec(run.stdout || "")?.[1] ?? 0,
     );
-    results.push({
+    if (run.code !== 0 || !size) {
+      const detail = scrub((run.stderr || "") + "\n" + (run.stdout || ""), {
+        dir,
+        jdk,
+      });
+      return {
+        kind: check.kind,
+        label: check.label,
+        pass: false,
+        detail:
+          `Could not inspect the layout of ${check.className}. ` +
+          detail.slice(0, 500),
+      };
+    }
+    const pass = size <= check.limit;
+    return {
       kind: check.kind,
       label: check.label,
-      pass: !found,
-      detail: found
-        ? (check.message || "Unexpected bytecode found.") + " (" + found + ")"
-        : "",
-    });
+      pass,
+      detail: pass
+        ? `Instance size is ${size} bytes.`
+        : `Instance size is ${size} bytes; the budget is at most ${check.limit} bytes.`,
+    };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return {
+      kind: check.kind,
+      label: check.label,
+      pass: false,
+      detail: error.message,
+    };
+  }
+}
+
+/**
+ * Static checks run after compilation: bytecode patterns via javap on learner
+ * classes only, and HotSpot instance-size budgets via JOL in the sandbox.
+ */
+async function runStaticChecks(state, classes, userTypes, checks, signal) {
+  if (!checks?.length) return [];
+  let bytecode = null;
+  const results = [];
+  for (const check of checks) {
+    if (check.kind === "bytecode-not-contains") {
+      if (bytecode === null)
+        bytecode = await bytecodeFor(state, classes, userTypes, signal);
+      const found = (check.patterns ?? []).find((pattern) =>
+        bytecode.includes(pattern),
+      );
+      results.push({
+        kind: check.kind,
+        label: check.label,
+        pass: !found,
+        detail: found
+          ? (check.message || "Unexpected bytecode found.") + " (" + found + ")"
+          : "",
+      });
+    } else if (check.kind === "layout-max-size") {
+      results.push(await layoutSizeCheck(state, classes, check, signal));
+    }
   }
   return results;
 }
@@ -359,7 +432,7 @@ export async function verifyExercise(exercise, rawCode, options = {}) {
           signal,
         ),
       );
-    const checks = await runBytecodeChecks(
+    const checks = await runStaticChecks(
       state,
       compiled.classes,
       userTypes,

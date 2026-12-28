@@ -21,14 +21,17 @@ import {
   X,
   CircleCheck,
   Dumbbell,
+  BookOpen,
 } from "lucide";
 import {
+  lessons,
   maxCode,
   releaseLabels,
   releases,
   toolNames,
   tools,
 } from "./shared.js";
+import { topLevelTypes } from "./javasource.js";
 import {
   cacheOptions,
   initialState,
@@ -1181,7 +1184,7 @@ function practiceResultView(result, exercise) {
   );
   let summary = `${result.passed ?? 0}/${result.total ?? 0} test checks passed`;
   if (failedChecks.length)
-    summary += ` · ${failedChecks.length} bytecode check${failedChecks.length === 1 ? "" : "s"} failed`;
+    summary += ` · ${failedChecks.length} compiled-code check${failedChecks.length === 1 ? "" : "s"} failed`;
   if (!hasHiddenRun && exercise.hasHidden && allPassed)
     summary += " · press Submit to run hidden checks";
   banner.append(div("jl-caption", summary));
@@ -1197,13 +1200,17 @@ function practiceResultView(result, exercise) {
           "jl-tag " + (check.pass ? "jl-hit" : "jl-miss"),
           check.pass ? "PASS" : "FAIL",
         ),
-        el("strong", "", "Bytecode check: " + check.label),
+        el(
+          "strong",
+          "",
+          (check.kind === "layout-max-size"
+            ? "Layout check: "
+            : "Bytecode check: ") + check.label,
+        ),
       ),
     );
     if (!check.pass)
-      card.append(
-        el("pre", "jl-error", check.detail || "Bytecode check failed."),
-      );
+      card.append(el("pre", "jl-error", check.detail || "Check failed."));
     wrap.append(card);
   }
 
@@ -1327,6 +1334,12 @@ function practiceView(ctx, practice, actions) {
       solved
         ? el("span", "jl-tag jl-ex-solved-tag", icon(Check, 12), "solved")
         : null,
+      button(
+        "Open " + tools[ex.lab].label + " lab",
+        icons[ex.lab],
+        () => actions.openLab(ex.lab),
+        "jl-ex-lab-link",
+      ),
     ),
   );
   detail.append(richText(ex.statement));
@@ -1355,9 +1368,7 @@ function practiceView(ctx, practice, actions) {
         el(
           "span",
           "",
-          "Also checked in the compiled bytecode: " +
-            ex.checks.join("; ") +
-            ".",
+          "Also checked after compiling: " + ex.checks.join("; ") + ".",
         ),
       ),
     );
@@ -1467,6 +1478,35 @@ function practiceView(ctx, practice, actions) {
       ),
     );
 
+  if (solved && ex.inspectLabs?.length) {
+    const row = div("jl-row jl-wrap");
+    for (const labId of ex.inspectLabs)
+      row.append(
+        button(
+          "Open in " + tools[labId].label,
+          icons[labId],
+          () => actions.inspect(ex, labId),
+          "jl-inspect-button",
+        ),
+      );
+    detail.append(
+      div(
+        "jl-card jl-ex-inspect",
+        div(
+          "jl-row jl-wrap",
+          icon(CodeXml),
+          el("strong", "", "Inspect your solution"),
+          el(
+            "span",
+            "jl-caption",
+            "Open your current code in a lab without retyping it.",
+          ),
+        ),
+        row,
+      ),
+    );
+  }
+
   const revealed = practice.revealed[ex.id];
   if (revealed) {
     detail.append(
@@ -1505,9 +1545,77 @@ function practiceView(ctx, practice, actions) {
 /* Sidebar view                                                        */
 /* ------------------------------------------------------------------ */
 
+function nowTryButtons(name, practice, actions) {
+  const lesson = lessons[name];
+  const nodes = [];
+  for (const id of lesson?.exercises ?? []) {
+    const exercise = practice.exercises.find((item) => item.id === id);
+    nodes.push(
+      button(
+        exercise ? "Now try: " + exercise.title : "Now try an exercise",
+        Dumbbell,
+        () => actions.openExercise(id),
+        "jl-now-try",
+      ),
+    );
+  }
+  if (!lesson?.exercises?.length)
+    nodes.push(
+      button(
+        "Browse practice exercises",
+        Dumbbell,
+        () => actions.browsePractice(),
+        "jl-now-try",
+      ),
+    );
+  return nodes;
+}
+
+function lessonNode(name, practice, draft, actions) {
+  const lesson = lessons[name];
+  if (!lesson) return null;
+  const details = el("details", "jl-lesson");
+  details.open = true;
+  const summary = el(
+    "summary",
+    "jl-lesson-summary",
+    icon(BookOpen),
+    el("strong", "", "Concept"),
+    el("span", "jl-caption", "Read, predict, then run."),
+  );
+  const list = el("ul", "jl-lesson-list");
+  for (const line of lesson.explain)
+    list.append(el("li", "", ...inlineNodes(line)));
+  const predictInput = el("input", "jl-predict-input");
+  predictInput.type = "text";
+  predictInput.placeholder = "Write your prediction (optional)";
+  predictInput.value = draft.prediction ?? "";
+  predictInput.setAttribute("aria-label", "Your prediction");
+  predictInput.oninput = () => {
+    draft.prediction = predictInput.value;
+  };
+  const predict = div(
+    "jl-predict",
+    icon(Lightbulb, 14),
+    div(
+      "jl-predict-body",
+      el("strong", "", "Predict first"),
+      el("span", "jl-predict-question", ...inlineNodes(lesson.predict)),
+      predictInput,
+    ),
+  );
+  const nowTryRow = div(
+    "jl-row jl-wrap jl-now-try-row",
+    ...nowTryButtons(name, practice, actions),
+  );
+  details.append(summary, div("jl-lesson-body", list, predict, nowTryRow));
+  return { node: details, nowTryRow };
+}
+
 function defaultsFor(name) {
   return {
     code: tools[name].sample,
+    prediction: "",
     release: "21",
     record: "Sample",
     compressedOops: true,
@@ -1542,6 +1650,7 @@ function mountLab(ctx, container, signal, drafts, practice) {
   let current = toolNames[0];
   let generation = 0;
   let alive = true;
+  let refreshNowTry = null;
   const root = div("jl-app jl-view");
   const status = el("span", "jl-caption jl-status", "Checking JDK…");
   const header = div(
@@ -1653,6 +1762,7 @@ function mountLab(ctx, container, signal, drafts, practice) {
               )?.id ?? null;
           practice.loaded = true;
           practice.error = "";
+          if (typeof refreshNowTry === "function") refreshNowTry();
         })
         .catch((error) => {
           practice.error = error?.message || String(error);
@@ -1701,6 +1811,41 @@ function mountLab(ctx, container, signal, drafts, practice) {
     select(id) {
       practice.selected = id;
       refreshPractice();
+    },
+    browsePractice() {
+      show("exercises");
+    },
+    openExercise(id) {
+      practice.selected = id;
+      show("exercises");
+    },
+    openLab(labId) {
+      if (tools[labId]) show(labId);
+    },
+    inspect(exercise, labId) {
+      const code = practice.drafts[exercise.id] ?? exercise.starter;
+      if (labId === "java_bytecode") {
+        Object.assign(drafts.java_bytecode, {
+          code,
+          release: "21",
+          output: null,
+        });
+      } else if (labId === "java_layout") {
+        const record = topLevelTypes(code)[0]?.name;
+        if (!record) return;
+        Object.assign(drafts.java_layout, {
+          code,
+          record,
+          compressedOops: true,
+          compressedClassPointers: true,
+          output: null,
+        });
+      } else if (labId === "java_benchmark") {
+        Object.assign(drafts.java_benchmark, { code, output: null });
+      } else {
+        return;
+      }
+      show(labId);
     },
     reset(exercise) {
       practice.drafts[exercise.id] = exercise.starter;
@@ -1795,6 +1940,7 @@ function mountLab(ctx, container, signal, drafts, practice) {
   function show(name) {
     current = name;
     generation++;
+    refreshNowTry = null;
     for (const [key, tab] of Object.entries(tabButtons)) {
       tab.classList.toggle("jl-tab-active", key === name);
       tab.setAttribute("aria-pressed", key === name ? "true" : "false");
@@ -1805,6 +1951,16 @@ function mountLab(ctx, container, signal, drafts, practice) {
     }
     const tool = tools[name];
     const draft = drafts[name];
+    const lesson = lessonNode(name, practice, draft, practiceActions);
+    if (lesson) {
+      const lessonName = name;
+      refreshNowTry = () => {
+        if (alive && current === lessonName)
+          lesson.nowTryRow.replaceChildren(
+            ...nowTryButtons(lessonName, practice, practiceActions),
+          );
+      };
+    }
 
     const editor = el("textarea", "jl-code");
     editor.value = draft.code;
@@ -1976,6 +2132,7 @@ function mountLab(ctx, container, signal, drafts, practice) {
     bar.append(submit);
     updateChallenge();
     body.replaceChildren(
+      ...(lesson ? [lesson.node] : []),
       div("jl-hint", icon(Lightbulb, 14), tool.hint),
       source,
       bar,
@@ -1984,6 +2141,7 @@ function mountLab(ctx, container, signal, drafts, practice) {
     );
   }
 
+  ensurePractice();
   show(current);
   return () => {
     alive = false;

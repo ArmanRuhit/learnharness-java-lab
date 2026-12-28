@@ -66,6 +66,13 @@ Rules for learnings:
   (4 s, 64 KiB, 128 MiB). Every test program ends with `Check.finish()`; a missing END
   marker or non-zero exit is reported as a stopped run. Progress is stored versioned in
   `<ctx.dataDirectory>/practice-progress.json`; a newer format is treated as read-only.
+  Static checks after compilation are `bytecode-not-contains` (javap on learner classes
+  only) and `layout-max-size` (JOL in the sandbox, default compressed flags). Public
+  `inspectLabs` (Bytecode / Object layout, plus Benchmark when the solution has the `a`/`b`
+  shape) lets a solved exercise prefill a lab with the learner's current code; exercises
+  with bank helpers are excluded. Each lab has a `lessons[lab]` entry in `src/shared.js`:
+  3–5 concept bullets, one prediction prompt (plus optional free-text input kept in the
+  lab draft) and exercise ids for the “Now try” buttons.
 - **No network requests from the plugin.** No model calls, no telemetry, no downloads at
   runtime. Third-party jars are vendored.
 - **No C++ Lab code or labs.** Ideas may inspire, but code here is written for this plugin.
@@ -97,7 +104,7 @@ Rules for learnings:
 
 | File | Role |
 | --- | --- |
-| `src/shared.js` | Lab catalog (id, category, hint, sample, challenge, agent description) + constants. No Node imports. |
+| `src/shared.js` | Lab catalog (id, category, hint, sample, challenge, agent description) + `lessons` (concept bullets, prediction prompt, exercise ids) + constants. No Node imports. |
 | `src/models.js` | Pure simulation engines + `cacheOptions`: threads counter/locks, LRU cache. Shared frontend/backend. |
 | `src/policy.js` | `validate()` input policy: code shape, imports, per-lab rules. |
 | `src/javasource.js` | Heuristics on Java source: top-level types, file naming, comment/literal stripping. |
@@ -107,12 +114,12 @@ Rules for learnings:
 | `src/compile.js` | Bytecode, object layout (JOL), types (javac API helper). |
 | `src/runtime.js` | Exceptions, resources (`Trace` helper), JMH benchmark; stack-trace and JMH parsers. |
 | `src/exercise-bank.js` | Backend-only curated Practice exercises: statements, examples, starter, visible/hidden test suites, `Check`-helper assertions, hints, solutions, explanations, helpers, bytecode checks. |
-| `src/verify.js` | `Check` helper source, `parseCheckOutput`, `verifyExercise`: compile solution + helper + tests, run suites in the sandbox, run `bytecode-not-contains` checks via `javap`, structured result. |
+| `src/verify.js` | `Check` helper source, `parseCheckOutput`, `verifyExercise`: compile solution + helper + tests, run suites in the sandbox, run static checks (`bytecode-not-contains` via `javap`, `layout-max-size` via JOL in the sandbox), structured result. |
 | `src/practice.js` | Practice backend API: `listExercises` (public fields only), `revealExercise`, `verifyPractice` (requires `confirmed: true`), progress helpers. |
 | `src/progress.js` | Versioned `practice-progress.json` load/save (atomic temp+rename) and `applyMark`; newer versions stay read-only. |
 | `src/analyze.js` | Validation + dispatch + result envelope. `approve` gates runtime labs. |
 | `src/backend.js` | LearnHarness API: handles (`analyze`, `run`, `decision`, `info`, `practiceList`, `practiceReveal`, `practiceProgress`, `practiceMark`, `practiceVerify`), approval queue, tools, instructions. |
-| `src/frontend.js` | Sidebar view (lab tabs + **Exercises** tab), editors/options, result renderers, Practice view (exercise list, statement, hints, results, solution), review dialog, inline tool renderers, settings. |
+| `src/frontend.js` | Sidebar view (lab tabs + **Exercises** tab), lesson cards (concept, prediction input, Now try), editors/options, result renderers, Practice view (exercise list, statement, hints, results, solution, related-lab link, Inspect-your-solution buttons), review dialog, inline tool renderers, settings. |
 | `src/styles.css` | All styles scoped under `.jl-app`; host theme variables (`--background`, `--border`, …). |
 | `java/javalab/*.java` | `Markers` + `TypeProbe` (javac public API), `JolProbe` (JOL). Built into `dist/assets/java/javalab.jar`. |
 | `vendor/` | Pinned third-party jars + licenses (JOL 0.17, JMH 1.37, jopt-simple 5.0.4, commons-math3 3.6.1). |
@@ -161,7 +168,9 @@ build here and use `install:local`.
 ## Definition of done for a lab change
 
 1. Backend analyzer returns structured, bounded data; validation gives friendly errors.
-2. Agent tool description + schema in `src/backend.js`; label and hint in `src/shared.js`.
+2. Agent tool description + schema in `src/backend.js`; label and hint in `src/shared.js`;
+   a `lessons[name]` entry (3–5 concept bullets, prediction prompt, mapped exercise ids) for
+   the lab's lesson card.
 3. Sidebar tab with editor, options, sample, challenge and result renderer; inline tool
    renderer works through the same `renderResult`.
 4. Tests cover the happy path and at least one malformed/edge case. Runtime labs test the

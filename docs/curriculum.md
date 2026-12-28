@@ -23,14 +23,22 @@ Labs are grouped into the three allowed categories:
 8. **Benchmark** — why the JIT makes naive timing wrong and how JMH handles it.
 9. **Practice (Exercises tab)** — write code to prove the concept; see below.
 
-## Practice exercises (shipped in 0.2.0, Track E1/E2)
+## Practice exercises and lesson flow (Track E1/E2 in 0.2.0; E3/E5 in 0.3.0)
+
+Each lab tab opens with a **Concept** card (3–5 bullets), one “Predict first” prompt with an
+optional free-text prediction box (kept per lab draft) and **Now try** buttons that jump to
+the matching exercise. After solving, **Inspect your solution** opens the learner's current
+draft in Bytecode, Object layout or Benchmark (layout record prefilled from the first
+top-level type).
 
 The **Exercises** tab is a practice loop, not a fourth lab category: statement → starter
 code → **Run sample tests** / **Submit** (adds hidden checks) → per-case feedback →
 progressive hints → solution and explanation after the first run. Verification compiles
 the learner's code with bank-owned test classes and an injected `Check` helper, then runs
-in the same OS sandbox as runtime labs (4 s, 64 KiB, 128 MiB); optional `bytecode-not-contains`
-checks inspect the compiled classes with `javap`. Progress is saved per exercise.
+in the same OS sandbox as runtime labs (4 s, 64 KiB, 128 MiB). Static checks after
+compilation are `bytecode-not-contains` (`javap` on learner classes) and `layout-max-size`
+(JOL in the sandbox). Progress is saved per exercise; a related-lab button sits in every
+exercise header.
 
 | Exercise (id) | Topic | Mastery outcome | Lab |
 | --- | --- | --- | --- |
@@ -43,11 +51,12 @@ checks inspect the compiled classes with `javap`. Progress is saved per exercise
 | Write a generic swap that returns a copy (`generic-swap`) | Generics | erasure vs runtime component type, `Arrays.copyOf`, unchecked cast | Types |
 | Implement an LRU cache (`lru-cache`) | Collections | access-order `LinkedHashMap` + `removeEldestEntry`, O(1) eviction (LeetCode 146) | Cache |
 | Sum without boxing in the loop (`sum-without-boxing`) | Bytecode & performance | primitive vs wrapper accumulator, `Long.valueOf` in bytecode, hidden overflow test | Bytecode |
+| Fit the snapshot in 24 bytes (`snapshot-layout`) | Object layout | header + field byte budget, narrowed fields, JOL check instance size ≤ 24 B (starter 40 B) | Object layout |
 
 `tests/exercises.test.js` iterates the bank: every solution must pass sample + hidden +
-bytecode checks, and every starter must fail its exercise. Next steps for this track:
-E3 lesson flow, E5 evidence follow-ups (“inspect my solution”), E4 native practice
-sessions via `registerProblemType`.
+static checks, every starter must fail its exercise, every lab has a lesson with mapped
+exercises, and every exercise is linked from its lab. Next step for this track: E4 native
+practice sessions via `registerProblemType`.
 
 ## Labs
 

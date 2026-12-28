@@ -375,3 +375,64 @@ Newest entries go at the end. See `README.md` for the format and rules.
 - **Follow-up:** verify the Exercises tab in the real LearnHarness sidebar after refresh/
   restart; then E3 (lesson flow), E5 (evidence follow-ups, e.g. open current draft in a
   lab), E4 (native practice sessions via `registerProblemType`).
+
+## 2026-12-28 — Lesson cards (E3): concept bullets beside predictions and idea→exercise links
+
+- **Area:** lab-design
+- **Observation:** E3 shipped in 0.3.0 as a new `lessons` export in `src/shared.js`:
+  every lab (`Object.keys(lessons) == toolNames`) has 3–5 `explain` bullets, one `predict`
+  prompt, and mapped exercise ids. The sidebar lab renders a collapsible
+  `<details class="jl-lesson" open>` at the top: Concept summary → bullets → “Predict first”
+  block with an optional free-text input (saved in `draft.prediction`, kept across tab
+  switches, cleared by the reset button, never invalidates results) → pill-shaped
+  “Now try: <title>” buttons. Benchmark has no matching exercise and shows “Browse practice
+  exercises” instead. `ensurePractice()` runs at mount so exercise titles are available; a
+  `refreshNowTry` callback updates the button labels in place when the list arrives, without
+  re-rendering the editor. The existing challenge box stays after the run controls and still
+  hides when the sample/options change.
+- **Evidence:** `lessons` in `src/shared.js`; `lessonNode` / `nowTryButtons` in
+  `src/frontend.js`; test “E3: lesson card shows concept, prediction input and working Now
+  try links”; preview `/tmp/opencode/lesson-preview.png` (headless Firefox render of
+  jsdom-serialized DOM + real dist CSS).
+- **Reuse:** language-agnostic teaching pattern: a short concept card with one prediction
+  prompt before the run, a free-text box kept per lab, and deeplinks into matching practice;
+  collapse-by-default is available via `<details>` if the card feels tall. Link coverage is
+  enforced by a test (`lessons[exercise.lab].exercises.includes(exercise.id)`).
+- **Follow-up:** verify spacing in the real host (concept card + editor side by side), and
+  consider C1's structured prediction comparison later (current input is reflective only).
+
+## 2026-12-28 — Inspect-my-solution and JOL layout check (E5); 10th exercise
+
+- **Area:** lab-design
+- **Observation:** E5 shipped in 0.3.0:
+  - `verify.js` static checks now support two kinds: `bytecode-not-contains` (javap only on
+    learner top-level/nested classes) and `layout-max-size` (runs `javalab.JolProbe` under
+    `runRestricted` with default compressed oops/class pointers, 8 s timeout, parses
+    `Instance size: N bytes`). JOL assets come from `pluginAssets()`; a missing class or
+    bad output becomes a failed check with a readable detail instead of throwing.
+  - New 10th exercise `snapshot-layout` (“Fit the snapshot in 24 bytes”): starter has
+    `long tag; long id; boolean active; int version` → 40 B; solution narrows to
+    `byte tag; int id; boolean active; short version` with the same constructor/accessors →
+    24 B (header 12 + 8 field bytes → rounded to 24 with 4 B padding). Visible tests pass
+    with the starter; the JOL check is the failing piece, and the solution passes hidden
+    boundary tests too (Check verifies `40 bytes` fail detail and `24 bytes` pass detail).
+  - `listExercises()` exposes `inspectLabs`: `["java_bytecode","java_layout"]` for bank
+    exercises without helpers, plus `"java_benchmark"` only when the solution matches
+    `static long a/b(long …)`; helper-based exercises (`close-every-path`) get `[]`.
+  - After solving, the practice detail shows “Inspect your solution” buttons that overwrite
+    the target lab draft with the learner's current code (release 21, record = first
+    top-level type via `topLevelTypes` imported into the frontend, output cleared) and
+    switch tabs; the exercise header also has an “Open <Lab> lab” link that never prefills.
+  - Tests: 62 pass, 0 fail (added lesson-coverage/layout-check/exercise details and frontend
+    E3 + inspect flow assertions). `frontend.js` can import `javasource.js` because it is
+    pure JS with no Node imports.
+- **Evidence:** `src/verify.js` (`layoutSizeCheck`, `runStaticChecks`), `src/exercise-bank.js`
+  (`snapshot-layout`), `src/practice.js` (`inspectLabsFor`), `tests/exercises.test.js` test
+  “layout check measures HotSpot instance size with JOL”, `tests/frontend.test.js` E5
+  inspect assertions; preview `/tmp/opencode/inspect-preview.png`.
+- **Reuse:** language-agnostic: deterministic layout-budget and bytecode-shape checks catch
+  “tests pass but the property is wrong” cases; inspect-by-prefill reuses lab analyzers
+  instead of duplicating views; keep helpers out of inspectable labs. Java-specific: JOL
+  output, HotSpot compressed-header math, `javap` patterns.
+- **Follow-up:** real-host check after refresh/restart; E4 native practice sessions; E6
+  progress/spaced review.

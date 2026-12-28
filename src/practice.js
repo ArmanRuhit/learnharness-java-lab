@@ -4,6 +4,20 @@ import { applyMark, loadProgress, saveProgress } from "./progress.js";
 
 const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
 
+// Labs where a solved exercise's code can be inspected as-is. Exercises with
+// bank helpers (extra source files) cannot run standalone in a lab, so they
+// only get the related-lab link instead.
+function inspectLabsFor(exercise) {
+  if (exercise.helpers?.length) return [];
+  const labs = ["java_bytecode", "java_layout"];
+  if (
+    /\bstatic\s+long\s+a\s*\(\s*long\b/.test(exercise.solution) &&
+    /\bstatic\s+long\s+b\s*\(\s*long\b/.test(exercise.solution)
+  )
+    labs.push("java_benchmark");
+  return labs;
+}
+
 /** Public catalog for the sidebar Practice area: no tests, solution or explanation. */
 export function listExercises() {
   return exercises.map((exercise) => ({
@@ -18,6 +32,7 @@ export function listExercises() {
     hints: exercise.hints,
     hasHidden: Boolean(exercise.hidden),
     checks: (exercise.checks ?? []).map((check) => check.label),
+    inspectLabs: inspectLabsFor(exercise),
   }));
 }
 
