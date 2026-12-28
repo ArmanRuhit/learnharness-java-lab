@@ -1,0 +1,37 @@
+{
+  "tool": "java_resources",
+  "compiler": "javac 21.0.11",
+  "javaVersion": "21.0.11",
+  "runtime": true,
+  "mainClass": "ResourcesSample",
+  "status": "ok",
+  "events": [
+    {
+      "op": "open",
+      "id": 1,
+      "label": "a"
+    },
+    {
+      "op": "open",
+      "id": 2,
+      "label": "b"
+    },
+    {
+      "op": "close",
+      "id": 2,
+      "label": "b"
+    },
+    {
+      "op": "close",
+      "id": 1,
+      "label": "a"
+    }
+  ],
+  "stdout": "inside try",
+  "stderr": "",
+  "exitCode": 0,
+  "roots": [],
+  "exception": null,
+  "exceptionThread": "",
+  "otherExceptions": []
+}

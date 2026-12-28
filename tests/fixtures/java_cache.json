@@ -1,0 +1,215 @@
+{
+  "tool": "java_cache",
+  "lineSize": 64,
+  "sets": 4,
+  "ways": 1,
+  "accesses": [
+    {
+      "address": 0,
+      "block": 0,
+      "set": 0,
+      "tag": 0,
+      "hit": false,
+      "evicted": null,
+      "lines": [
+        {
+          "block": 0,
+          "tag": 0
+        }
+      ],
+      "sets": [
+        [
+          {
+            "block": 0,
+            "tag": 0
+          }
+        ],
+        [],
+        [],
+        []
+      ]
+    },
+    {
+      "address": 64,
+      "block": 1,
+      "set": 1,
+      "tag": 0,
+      "hit": false,
+      "evicted": null,
+      "lines": [
+        {
+          "block": 1,
+          "tag": 0
+        }
+      ],
+      "sets": [
+        [
+          {
+            "block": 0,
+            "tag": 0
+          }
+        ],
+        [
+          {
+            "block": 1,
+            "tag": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "address": 256,
+      "block": 4,
+      "set": 0,
+      "tag": 1,
+      "hit": false,
+      "evicted": 0,
+      "lines": [
+        {
+          "block": 4,
+          "tag": 1
+        }
+      ],
+      "sets": [
+        [
+          {
+            "block": 4,
+            "tag": 1
+          }
+        ],
+        [
+          {
+            "block": 1,
+            "tag": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "address": 0,
+      "block": 0,
+      "set": 0,
+      "tag": 0,
+      "hit": false,
+      "evicted": 4,
+      "lines": [
+        {
+          "block": 0,
+          "tag": 0
+        }
+      ],
+      "sets": [
+        [
+          {
+            "block": 0,
+            "tag": 0
+          }
+        ],
+        [
+          {
+            "block": 1,
+            "tag": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "address": 64,
+      "block": 1,
+      "set": 1,
+      "tag": 0,
+      "hit": true,
+      "evicted": null,
+      "lines": [
+        {
+          "block": 1,
+          "tag": 0
+        }
+      ],
+      "sets": [
+        [
+          {
+            "block": 0,
+            "tag": 0
+          }
+        ],
+        [
+          {
+            "block": 1,
+            "tag": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "address": 256,
+      "block": 4,
+      "set": 0,
+      "tag": 1,
+      "hit": false,
+      "evicted": 0,
+      "lines": [
+        {
+          "block": 4,
+          "tag": 1
+        }
+      ],
+      "sets": [
+        [
+          {
+            "block": 4,
+            "tag": 1
+          }
+        ],
+        [
+          {
+            "block": 1,
+            "tag": 0
+          }
+        ],
+        [],
+        []
+      ]
+    },
+    {
+      "address": 0,
+      "block": 0,
+      "set": 0,
+      "tag": 0,
+      "hit": false,
+      "evicted": 4,
+      "lines": [
+        {
+          "block": 0,
+          "tag": 0
+        }
+      ],
+      "sets": [
+        [
+          {
+            "block": 0,
+            "tag": 0
+          }
+        ],
+        [
+          {
+            "block": 1,
+            "tag": 0
+          }
+        ],
+        [],
+        []
+      ]
+    }
+  ],
+  "hits": 1,
+  "misses": 6
+}

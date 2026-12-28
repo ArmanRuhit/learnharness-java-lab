@@ -1,0 +1,46 @@
+{
+  "tool": "java_exceptions",
+  "compiler": "javac 21.0.11",
+  "javaVersion": "21.0.11",
+  "runtime": true,
+  "mainClass": "ExceptionsSample",
+  "status": "exception",
+  "stdout": "first: 3",
+  "stderr": "Exception in thread \"main\" java.lang.NullPointerException: Cannot invoke \"ExceptionsSample$User.name()\" because \"users[1]\" is null\n\tat ExceptionsSample.main(ExceptionsSample.java:8)",
+  "exitCode": 1,
+  "roots": [
+    {
+      "thread": "main",
+      "node": {
+        "type": "java.lang.NullPointerException",
+        "simpleType": "NullPointerException",
+        "message": "Cannot invoke \"ExceptionsSample$User.name()\" because \"users[1]\" is null",
+        "frames": [
+          {
+            "method": "ExceptionsSample.main",
+            "file": "ExceptionsSample.java",
+            "line": 8
+          }
+        ],
+        "cause": null,
+        "suppressed": []
+      }
+    }
+  ],
+  "exception": {
+    "type": "java.lang.NullPointerException",
+    "simpleType": "NullPointerException",
+    "message": "Cannot invoke \"ExceptionsSample$User.name()\" because \"users[1]\" is null",
+    "frames": [
+      {
+        "method": "ExceptionsSample.main",
+        "file": "ExceptionsSample.java",
+        "line": 8
+      }
+    ],
+    "cause": null,
+    "suppressed": []
+  },
+  "exceptionThread": "main",
+  "otherExceptions": []
+}

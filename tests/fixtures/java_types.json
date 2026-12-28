@@ -1,0 +1,79 @@
+{
+  "tool": "java_types",
+  "compiler": "javac 21.0.11",
+  "javaVersion": "21.0.11",
+  "rows": [
+    {
+      "kind": "var",
+      "name": "total",
+      "type": "double",
+      "erased": "double",
+      "symbol": "local_variable total",
+      "constant": ""
+    },
+    {
+      "kind": "var",
+      "name": "names",
+      "type": "java.util.List<java.lang.String>",
+      "erased": "java.util.List",
+      "symbol": "local_variable names",
+      "constant": ""
+    },
+    {
+      "kind": "expression",
+      "name": "n + 1L",
+      "type": "long",
+      "erased": "long",
+      "symbol": "",
+      "constant": ""
+    },
+    {
+      "kind": "expression",
+      "name": "total",
+      "type": "double",
+      "erased": "double",
+      "symbol": "local_variable total",
+      "constant": ""
+    },
+    {
+      "kind": "expression",
+      "name": "names.get(0)",
+      "type": "java.lang.String",
+      "erased": "java.lang.String",
+      "symbol": "java.util.List.get(int)",
+      "constant": ""
+    },
+    {
+      "kind": "expression",
+      "name": "Math.max(1, 2)",
+      "type": "int",
+      "erased": "int",
+      "symbol": "java.lang.Math.max(int, int)",
+      "constant": ""
+    },
+    {
+      "kind": "expression",
+      "name": "Integer.valueOf(7)",
+      "type": "java.lang.Integer",
+      "erased": "java.lang.Integer",
+      "symbol": "java.lang.Integer.valueOf(int)",
+      "constant": ""
+    },
+    {
+      "kind": "expression",
+      "name": "names",
+      "type": "java.util.List<java.lang.String>",
+      "erased": "java.util.List",
+      "symbol": "local_variable names",
+      "constant": ""
+    },
+    {
+      "kind": "expression",
+      "name": "n > 0 ? \"yes\" : 0",
+      "type": "java.lang.Object&java.io.Serializable&java.lang.Comparable<? extends java.lang.Object&java.io.Serializable&java.lang.Comparable<?>&java.lang.constant.Constable&java.lang.constant.ConstantDesc>&java.lang.constant.Constable&java.lang.constant.ConstantDesc",
+      "erased": "java.io.Serializable",
+      "symbol": "",
+      "constant": ""
+    }
+  ]
+}

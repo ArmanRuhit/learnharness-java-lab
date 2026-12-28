@@ -1,0 +1,695 @@
+.jl-app {
+  --jl-line: var(--border);
+  --jl-fg: var(--foreground);
+  --jl-bg: var(--background);
+  --jl-muted: var(--muted-foreground);
+  --jl-soft: color-mix(in srgb, var(--jl-fg) 4%, var(--jl-bg));
+  --jl-accent: light-dark(#a04a00, #ffb86b);
+  --jl-accent-soft: color-mix(in srgb, var(--jl-accent) 14%, transparent);
+  --jl-mono: var(--font-mono, ui-monospace, monospace);
+  --jl-ok: light-dark(#2f7a3d, #7bd88f);
+  --jl-bad: light-dark(#b3261e, #ff8a80);
+  --jl-hit: light-dark(#1f6f43, #7bd88f);
+  --jl-miss: light-dark(#b3261e, #ff8a80);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--jl-fg);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.jl-app * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.jl-app.jl-view {
+  width: min(94%, 960px);
+  margin: 24px auto;
+  padding: 0 12px 28px;
+}
+.jl-app.jl-inline,
+.jl-app.jl-settings {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+.jl-app :is(pre, code, textarea) {
+  font: 13px/1.65 var(--jl-mono);
+  margin: 0;
+  tab-size: 4;
+}
+.jl-app button,
+.jl-app input,
+.jl-app select {
+  border-radius: 8px;
+  min-height: 34px;
+  background: var(--jl-bg);
+  color: inherit;
+  padding: 5px 10px;
+  border: 1px solid var(--jl-line);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.jl-app button,
+.jl-app .jl-row,
+.jl-app .jl-step-controls,
+.jl-app .jl-challenge,
+.jl-app .jl-control,
+.jl-app .jl-tab-group,
+.jl-app .jl-tabs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.jl-app :is(button, select, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--jl-accent);
+  outline-offset: 2px;
+}
+.jl-app button:hover:not(:disabled) {
+  background: var(--jl-soft);
+}
+.jl-app button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.jl-app svg {
+  flex-shrink: 0;
+}
+.jl-app .jl-wrap {
+  flex-wrap: wrap;
+}
+.jl-app .jl-header {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.jl-app .jl-header svg {
+  color: var(--jl-accent);
+}
+.jl-app .jl-status {
+  margin-left: auto;
+  font-size: 12px;
+}
+.jl-app .jl-status-bad {
+  color: var(--jl-bad);
+}
+.jl-app .jl-tabs {
+  margin: 14px 0 12px;
+  border-bottom: 1px solid var(--jl-line);
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.jl-app .jl-tab-group {
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.jl-app .jl-group-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jl-muted);
+  margin-right: 4px;
+  padding-bottom: 10px;
+}
+.jl-app .jl-tabs button.jl-tab {
+  border: 0;
+  background: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 6px 6px 9px;
+  color: var(--jl-muted);
+  min-height: 32px;
+}
+.jl-app .jl-tabs button.jl-tab:hover {
+  color: var(--jl-fg);
+  background: none;
+}
+.jl-app .jl-tabs button[aria-pressed="true"] {
+  border-color: var(--jl-accent);
+  color: var(--jl-accent);
+  font-weight: 600;
+}
+.jl-app .jl-body,
+.jl-app .jl-results,
+.jl-app .jl-stack {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.jl-app .jl-tight {
+  gap: 4px;
+}
+.jl-app .jl-hint,
+.jl-app .jl-challenge,
+.jl-app .jl-caption {
+  font-size: 12.5px;
+  color: var(--jl-muted);
+  line-height: 1.5;
+}
+.jl-app .jl-hint,
+.jl-app .jl-challenge {
+  align-items: flex-start;
+}
+.jl-app .jl-hint svg,
+.jl-app .jl-challenge svg {
+  margin-top: 2px;
+  color: var(--jl-accent);
+}
+.jl-app .jl-challenge {
+  border-left: 2px solid var(--jl-accent);
+  padding: 2px 0 2px 10px;
+  color: var(--jl-fg);
+}
+.jl-app .jl-challenge[hidden] {
+  display: none;
+}
+.jl-app .jl-card {
+  border: 1px solid var(--jl-line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--jl-bg);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.jl-app .jl-source {
+  border: 1px solid var(--jl-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--jl-soft);
+}
+.jl-app .jl-source > .jl-row {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--jl-line);
+}
+.jl-app .jl-source > .jl-row svg {
+  color: var(--jl-muted);
+}
+.jl-app textarea.jl-code {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 10px 12px;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+  min-height: 180px;
+  outline-offset: -2px;
+}
+.jl-app pre.jl-code {
+  overflow-x: auto;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--jl-soft);
+  border: 1px solid var(--jl-line);
+  max-height: 460px;
+  overflow-y: auto;
+  line-height: 1.6;
+}
+.jl-app pre.jl-asm {
+  border: 0;
+  padding: 0 12px 12px;
+  border-radius: 0;
+  background: none;
+  border: 0;
+  max-height: 520px;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.jl-app .jl-card > pre.jl-asm,
+.jl-app .jl-card > pre.jl-code {
+  margin: 0 -12px -12px;
+  border-radius: 0 0 12px 12px;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+.jl-app .jl-card > pre.jl-asm {
+  padding: 10px 12px;
+  background: var(--jl-soft);
+  border-top: 1px solid var(--jl-line);
+}
+.jl-app .jl-instruction {
+  color: var(--jl-accent);
+  font-weight: 600;
+}
+.jl-app .jl-signature {
+  color: var(--jl-fg);
+  font-weight: 600;
+}
+.jl-app .jl-muted {
+  color: var(--jl-muted);
+}
+.jl-app .jl-error {
+  font: 12.5px/1.55 var(--jl-mono);
+  white-space: pre-wrap;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--jl-bad) 40%, var(--jl-line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--jl-bad) 7%, transparent);
+  color: var(--jl-fg);
+  overflow-x: auto;
+}
+.jl-app .jl-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--jl-line);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11.5px;
+  color: var(--jl-muted);
+  white-space: nowrap;
+}
+.jl-app button.jl-copy,
+.jl-app button.jl-reset {
+  min-height: 28px;
+  padding: 3px 7px;
+  margin-left: auto;
+  font-size: 12px;
+}
+.jl-app .jl-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+.jl-app .jl-control {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--jl-muted);
+}
+.jl-app .jl-control input {
+  width: 140px;
+  cursor: text;
+}
+.jl-app .jl-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.jl-app .jl-select select {
+  appearance: none;
+  padding-right: 28px;
+  width: 100%;
+}
+.jl-app .jl-select svg {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+  color: var(--jl-muted);
+}
+.jl-app .jl-controls .jl-primary {
+  margin-left: auto;
+  background: var(--jl-accent);
+  border-color: transparent;
+  color: light-dark(#ffffff, #1c1206);
+  font-weight: 600;
+}
+.jl-app .jl-controls .jl-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--jl-accent) 88%, var(--jl-fg));
+}
+.jl-app .jl-controls button.jl-primary {
+  min-height: 36px;
+  padding: 6px 14px;
+}
+.jl-app .jl-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--jl-line);
+  border-radius: 10px;
+  background: var(--jl-bg);
+}
+.jl-app table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12.5px;
+}
+.jl-app th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  color: var(--jl-muted);
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--jl-line);
+  white-space: nowrap;
+}
+.jl-app td {
+  padding: 6px 9px;
+  border-top: 1px solid color-mix(in srgb, var(--jl-line) 60%, transparent);
+  vertical-align: top;
+}
+.jl-app tbody tr:first-child td {
+  border-top: 0;
+}
+.jl-app td code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.jl-app .jl-symbol {
+  color: var(--jl-muted);
+}
+.jl-app .jl-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12.5px;
+}
+.jl-app .jl-stats > div {
+  display: grid;
+  gap: 1px;
+}
+.jl-app .jl-stats span {
+  font-size: 11px;
+}
+.jl-app .jl-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 2px;
+}
+.jl-app .jl-map > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--jl-fg);
+}
+.jl-app .jl-byte-header {
+  color: light-dark(#ffffff, #f2f2f2);
+  font-weight: 600;
+}
+.jl-app .jl-byte-mark {
+  background: light-dark(#4a4a4a, #d0d0d0);
+  color: light-dark(#ffffff, #1a1a1a);
+}
+.jl-app .jl-byte-klass {
+  background: light-dark(#787878, #9a9a9a);
+  color: light-dark(#ffffff, #141414);
+}
+.jl-app .jl-byte-gap {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--jl-muted) 20%, transparent) 0 5px,
+    transparent 5px 10px
+  );
+  color: var(--jl-muted);
+}
+.jl-app .jl-color-0 {
+  background: light-dark(#f7d7a3, #5c3c12);
+}
+.jl-app .jl-color-1 {
+  background: light-dark(#c5e3c1, #234028);
+}
+.jl-app .jl-color-2 {
+  background: light-dark(#c6d8f4, #1f3557);
+}
+.jl-app .jl-color-3 {
+  background: light-dark(#e7cdf0, #43294f);
+}
+.jl-app .jl-color-4 {
+  background: light-dark(#f5c6c6, #5a2626);
+}
+.jl-app .jl-details {
+  border: 1px solid var(--jl-line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--jl-soft);
+}
+.jl-app .jl-details summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--jl-muted);
+}
+.jl-app .jl-details[open] summary {
+  margin-bottom: 8px;
+}
+.jl-app .jl-details > pre {
+  border: 0;
+  background: var(--jl-bg);
+}
+.jl-app .jl-snippet {
+  border: 1px solid var(--jl-line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  background: var(--jl-soft);
+}
+.jl-app .jl-snippet summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--jl-muted);
+}
+.jl-app .jl-snippet pre {
+  margin-top: 8px;
+  overflow-x: auto;
+  white-space: pre;
+}
+.jl-app .jl-stepper {
+  display: grid;
+  gap: 8px;
+}
+.jl-app .jl-frame {
+  border: 1px solid var(--jl-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--jl-soft);
+  min-height: 84px;
+}
+.jl-app .jl-step-controls {
+  flex-wrap: wrap;
+}
+.jl-app input.jl-range {
+  flex: 1 1 120px;
+  min-width: 100px;
+  padding: 0;
+  min-height: 24px;
+  accent-color: var(--jl-accent);
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+.jl-app .jl-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jl-app .jl-token {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--jl-line);
+  border-radius: 9px;
+  padding: 6px 9px;
+  background: var(--jl-bg);
+  font-size: 12px;
+}
+.jl-app .jl-token .jl-tag {
+  justify-self: start;
+}
+.jl-app .jl-exception {
+  display: grid;
+  gap: 8px;
+  border-left: 3px solid var(--jl-bad);
+  padding-left: 12px;
+}
+.jl-app .jl-exception.jl-nested {
+  margin-top: 2px;
+  background: var(--jl-soft);
+  border-radius: 0 10px 10px 0;
+  padding: 8px 10px 8px 12px;
+}
+.jl-app .jl-exception-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12.5px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--jl-soft);
+  border: 1px solid var(--jl-line);
+}
+.jl-app .jl-exception-hint {
+  margin: 0;
+}
+.jl-app .jl-frames {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+}
+.jl-app .jl-frame {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+.jl-app .jl-frame code {
+  font-size: 12px;
+}
+.jl-app .jl-frame-top {
+  background: var(--jl-accent-soft);
+  font-weight: 600;
+}
+.jl-app .jl-nested-label {
+  margin-top: 4px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 10.5px;
+}
+.jl-app .jl-ok {
+  border-color: color-mix(in srgb, var(--jl-ok) 45%, var(--jl-line));
+}
+.jl-app .jl-ok svg {
+  color: var(--jl-ok);
+}
+.jl-app .jl-bars {
+  display: grid;
+  gap: 12px;
+}
+.jl-app .jl-bar-row {
+  display: grid;
+  gap: 5px;
+}
+.jl-app .jl-bar-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--jl-soft);
+  border: 1px solid var(--jl-line);
+  overflow: hidden;
+}
+.jl-app .jl-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--jl-accent);
+}
+.jl-app .jl-bar-b {
+  background: light-dark(#4c7dd6, #8ab4ff);
+}
+.jl-app .jl-thread-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.jl-app .jl-thread-card {
+  border: 1px solid var(--jl-line);
+  border-radius: 10px;
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  background: var(--jl-bg);
+}
+.jl-app .jl-thread-card.jl-thread-ready {
+  border-color: color-mix(in srgb, var(--jl-accent) 45%, var(--jl-line));
+}
+.jl-app .jl-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.jl-app .jl-op {
+  border-radius: 6px;
+  padding: 2px 6px;
+  font: 11.5px/1.5 var(--jl-mono);
+  border: 1px solid var(--jl-line);
+  color: var(--jl-muted);
+  background: var(--jl-bg);
+}
+.jl-app .jl-op-done {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+.jl-app .jl-op-current {
+  border-color: var(--jl-accent);
+  color: var(--jl-accent);
+  background: var(--jl-accent-soft);
+  font-weight: 600;
+}
+.jl-app .jl-op-run {
+  justify-self: start;
+  min-height: 30px;
+  margin-left: 0;
+  padding: 3px 10px;
+}
+.jl-app .jl-counter {
+  font-weight: 600;
+  color: var(--jl-fg);
+}
+.jl-app .jl-outcome-finished {
+  color: var(--jl-ok);
+  border-color: color-mix(in srgb, var(--jl-ok) 45%, var(--jl-line));
+}
+.jl-app .jl-outcome-deadlock,
+.jl-app .jl-outcome-error {
+  color: var(--jl-bad);
+  border-color: color-mix(in srgb, var(--jl-bad) 45%, var(--jl-line));
+}
+.jl-app .jl-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 6px;
+}
+.jl-app .jl-set {
+  border: 1px solid var(--jl-line);
+  border-radius: 8px;
+  padding: 5px 7px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  background: var(--jl-bg);
+  font-size: 11.5px;
+}
+.jl-app .jl-set-active {
+  border-color: var(--jl-accent);
+  background: var(--jl-accent-soft);
+}
+.jl-app .jl-set-index {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--jl-muted);
+  margin-right: 2px;
+}
+.jl-app .jl-set .jl-tag {
+  padding: 0 6px;
+  font-size: 10.5px;
+}
+.jl-app .jl-hit {
+  color: var(--jl-hit);
+  border-color: color-mix(in srgb, var(--jl-hit) 45%, var(--jl-line));
+}
+.jl-app .jl-miss {
+  color: var(--jl-miss);
+  border-color: color-mix(in srgb, var(--jl-miss) 45%, var(--jl-line));
+}
+.jl-app.jl-review {
+  display: grid;
+  gap: 10px;
+}
+.jl-app.jl-settings p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--jl-muted);
+  line-height: 1.55;
+}
+.jl-app .jl-grid {
+  display: grid;
+  gap: 10px;
+}
+@container (min-width: 640px) {
+  .jl-app .jl-grid {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+}

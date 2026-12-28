@@ -1,0 +1,73 @@
+{
+  "tool": "java_layout",
+  "compiler": "javac 21.0.11",
+  "javaVersion": "21.0.11",
+  "record": "Sample",
+  "size": 32,
+  "internalLoss": 1,
+  "externalLoss": 0,
+  "totalLoss": 1,
+  "entries": [
+    {
+      "kind": "header",
+      "offset": 0,
+      "size": 8,
+      "label": "(object header: mark)"
+    },
+    {
+      "kind": "header",
+      "offset": 8,
+      "size": 4,
+      "label": "(object header: class)"
+    },
+    {
+      "kind": "field",
+      "offset": 12,
+      "size": 4,
+      "type": "int",
+      "member": "id",
+      "label": "Sample.id"
+    },
+    {
+      "kind": "field",
+      "offset": 16,
+      "size": 8,
+      "type": "double",
+      "member": "value",
+      "label": "Sample.value"
+    },
+    {
+      "kind": "field",
+      "offset": 24,
+      "size": 2,
+      "type": "char",
+      "member": "tag",
+      "label": "Sample.tag"
+    },
+    {
+      "kind": "field",
+      "offset": 26,
+      "size": 1,
+      "type": "boolean",
+      "member": "flag",
+      "label": "Sample.flag"
+    },
+    {
+      "kind": "gap",
+      "offset": 27,
+      "size": 1,
+      "label": "Alignment/padding gap"
+    },
+    {
+      "kind": "field",
+      "offset": 28,
+      "size": 4,
+      "type": "java.lang.String",
+      "member": "name",
+      "label": "Sample.name"
+    }
+  ],
+  "compressedOops": true,
+  "compressedClassPointers": true,
+  "raw": "Sample object internals:\nOFF  SZ               TYPE DESCRIPTION               VALUE\n  0   8                    (object header: mark)     N/A\n  8   4                    (object header: class)    N/A\n 12   4                int Sample.id                 N/A\n 16   8             double Sample.value              N/A\n 24   2               char Sample.tag                N/A\n 26   1            boolean Sample.flag               N/A\n 27   1                    (alignment/padding gap)   \n 28   4   java.lang.String Sample.name               N/A\nInstance size: 32 bytes\nSpace losses: 1 bytes internal + 0 bytes external = 1 bytes total"
+}

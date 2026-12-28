@@ -1,0 +1,33 @@
+{
+  "tool": "java_benchmark",
+  "compiler": "javac 21.0.11",
+  "javaVersion": "21.0.11",
+  "runtime": true,
+  "series": [
+    {
+      "name": "a",
+      "benchmark": "benchA",
+      "score": 0.669,
+      "error": 0.289,
+      "iterations": [0.651, 0.68, 0.677]
+    },
+    {
+      "name": "b",
+      "benchmark": "benchB",
+      "score": 0.665,
+      "error": 0.404,
+      "iterations": [0.641, 0.685, 0.669]
+    }
+  ],
+  "jmhVersion": "1.37",
+  "vmVersion": "JDK 21.0.11, OpenJDK 64-Bit Server VM, 21.0.11+10-LTS",
+  "settings": {
+    "forks": 1,
+    "warmupIterations": 1,
+    "warmupTime": "200 ms",
+    "measurementIterations": 3,
+    "measurementTime": "200 ms",
+    "mode": "AverageTime ns/op"
+  },
+  "raw": "# JMH version: 1.37\n# VM version: JDK 21.0.11, OpenJDK 64-Bit Server VM, 21.0.11+10-LTS\n# VM invoker: <jdk>/bin/java\n# VM options: -Djava.io.tmpdir=<temp>/jtmp -XX:-UsePerfData -XX:+DisableAttachMechanism -Xmx256m -Dfile.encoding=UTF-8 -Duser.language=en -Duser.country=US\n# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)\n# Warmup: 1 iterations, 200 ms each\n# Measurement: 3 iterations, 200 ms each\n# Timeout: 10 min per iteration\n# Threads: 1 thread, will synchronize iterations\n# Benchmark mode: Average time, time/op\n# Benchmark: javalab.bench.Bench.benchA\n\n# Run progress: 0.00% complete, ETA 00:00:01\n# Fork: 1 of 1\n# Warmup Iteration   1: 0.649 ns/op\nIteration   1: 0.651 ns/op\nIteration   2: 0.680 ns/op\nIteration   3: 0.677 ns/op\n\n\nResult \"javalab.bench.Bench.benchA\":\n  0.669 ±(99.9%) 0.289 ns/op [Average]\n  (min, avg, max) = (0.651, 0.669, 0.680), stdev = 0.016\n  CI (99.9%): [0.380, 0.958] (assumes normal distribution)\n\n\n# JMH version: 1.37\n# VM version: JDK 21.0.11, OpenJDK 64-Bit Server VM, 21.0.11+10-LTS\n# VM invoker: <jdk>/bin/java\n# VM options: -Djava.io.tmpdir=<temp>/jtmp -XX:-UsePerfData -XX:+DisableAttachMechanism -Xmx256m -Dfile.encoding=UTF-8 -Duser.language=en -Duser.country=US\n# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)\n# Warmup: 1 iterations, 200 ms each\n# Measurement: 3 iterations, 200 ms each\n# Timeout: 10 min per iteration\n# Threads: 1 thread, will synchronize iterations\n# Benchmark mode: Average time, time/op\n# Benchmark: javalab.bench.Bench.benchB\n\n# Run progress: 50.\n… [fixture clipped]"
+}

@@ -1,0 +1,98 @@
+{
+  "tool": "java_threads",
+  "threads": ["load, add 1, store", "load, add 1, store"],
+  "ops": [
+    ["load", "add 1", "store"],
+    ["load", "add 1", "store"]
+  ],
+  "serial": {
+    "strategy": "serial",
+    "outcome": "finished",
+    "counter": 2,
+    "registers": [1, 2],
+    "locks": [],
+    "steps": [
+      {
+        "thread": 1,
+        "op": "load",
+        "counter": 0,
+        "note": "T1.reg = counter (0)"
+      },
+      {
+        "thread": 1,
+        "op": "add 1",
+        "counter": 0,
+        "note": "T1.reg = 1"
+      },
+      {
+        "thread": 1,
+        "op": "store",
+        "counter": 1,
+        "note": "counter = T1.reg (1)"
+      },
+      {
+        "thread": 2,
+        "op": "load",
+        "counter": 1,
+        "note": "T2.reg = counter (1)"
+      },
+      {
+        "thread": 2,
+        "op": "add 1",
+        "counter": 1,
+        "note": "T2.reg = 2"
+      },
+      {
+        "thread": 2,
+        "op": "store",
+        "counter": 2,
+        "note": "counter = T2.reg (2)"
+      }
+    ]
+  },
+  "roundRobin": {
+    "strategy": "round-robin",
+    "outcome": "finished",
+    "counter": 1,
+    "registers": [1, 1],
+    "locks": [],
+    "steps": [
+      {
+        "thread": 1,
+        "op": "load",
+        "counter": 0,
+        "note": "T1.reg = counter (0)"
+      },
+      {
+        "thread": 2,
+        "op": "load",
+        "counter": 0,
+        "note": "T2.reg = counter (0)"
+      },
+      {
+        "thread": 1,
+        "op": "add 1",
+        "counter": 0,
+        "note": "T1.reg = 1"
+      },
+      {
+        "thread": 2,
+        "op": "add 1",
+        "counter": 0,
+        "note": "T2.reg = 1"
+      },
+      {
+        "thread": 1,
+        "op": "store",
+        "counter": 1,
+        "note": "counter = T1.reg (1)"
+      },
+      {
+        "thread": 2,
+        "op": "store",
+        "counter": 1,
+        "note": "counter = T2.reg (1)"
+      }
+    ]
+  }
+}
