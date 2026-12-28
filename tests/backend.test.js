@@ -27,6 +27,7 @@ function fakeContext(directory, dataDirectory) {
   const handlers = new Map();
   const registered = [];
   const instructions = [];
+  const problemTypes = [];
   const emitted = [];
   let hook = null;
   const ctx = {
@@ -44,6 +45,17 @@ function fakeContext(directory, dataDirectory) {
     },
     registerInstructions(entry) {
       instructions.push(entry);
+      return () => {
+        const index = instructions.indexOf(entry);
+        if (index >= 0) instructions.splice(index, 1);
+      };
+    },
+    registerProblemType(definition) {
+      problemTypes.push(definition);
+      return () => {
+        const index = problemTypes.indexOf(definition);
+        if (index >= 0) problemTypes.splice(index, 1);
+      };
     },
     registerTools(entry) {
       registered.push(...entry.create());
@@ -54,6 +66,7 @@ function fakeContext(directory, dataDirectory) {
     handlers,
     registered,
     instructions,
+    problemTypes,
     emitted,
     onEmit(fn) {
       hook = fn;
@@ -88,6 +101,41 @@ test("bundled backend registers every tool, handles and instructions", () => {
   assert.ok(handlers.has("info"));
   assert.deepEqual(instructions[0].agents, ["teacher", "practice"]);
   assert.match(instructions[0].text, /learner approval/);
+});
+
+test("backend registers the java_coding problem type and practice instructions", () => {
+  const { ctx, problemTypes, instructions } = fakeContext(dist);
+  const cleanup = backend.activate(ctx);
+  assert.equal(problemTypes.length, 1);
+  const type = problemTypes[0];
+  assert.equal(type.id, "java_coding");
+  assert.equal(type.label, "Java coding problem");
+  assert.equal(type.contractVersion, 1);
+  assert.equal(type.tool.toolName, "java_coding");
+  assert.ok(type.tool.description.length > 40);
+  assert.equal(type.problemSchema.type, "object");
+  assert.equal(type.problemSchema.additionalProperties, false);
+  assert.deepEqual(type.problemSchema.required, [
+    "title",
+    "starter",
+    "visible",
+  ]);
+  assert.equal(type.submissionSchema.type, "string");
+  assert.equal(type.submissionSchema.maxLength, 12000);
+  assert.equal(typeof type.validateProblem, "function");
+  assert.equal(typeof type.processSubmission, "function");
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(type.problemSchema)),
+    type.problemSchema,
+  );
+  assert.equal(instructions.length, 2);
+  assert.deepEqual(instructions[1].agents, ["practice"]);
+  assert.match(instructions[1].text, /Check\.eq/);
+  assert.match(instructions[1].text, /conclude/);
+  assert.equal(typeof cleanup, "function");
+  cleanup();
+  assert.equal(problemTypes.length, 0);
+  assert.equal(instructions.length, 0);
 });
 
 test(

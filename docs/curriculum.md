@@ -23,7 +23,7 @@ Labs are grouped into the three allowed categories:
 8. **Benchmark** — why the JIT makes naive timing wrong and how JMH handles it.
 9. **Practice (Exercises tab)** — write code to prove the concept; see below.
 
-## Practice exercises and lesson flow (Track E1/E2 in 0.2.0; E3/E5 in 0.3.0)
+## Practice exercises, native sessions and lesson flow (Track E1/E2 in 0.2.0; E3/E5 in 0.3.0; E4 implemented)
 
 Each lab tab opens with a **Concept** card (3–5 bullets), one “Predict first” prompt with an
 optional free-text prediction box (kept per lab draft) and **Now try** buttons that jump to
@@ -55,8 +55,22 @@ exercise header.
 
 `tests/exercises.test.js` iterates the bank: every solution must pass sample + hidden +
 static checks, every starter must fail its exercise, every lab has a lesson with mapped
-exercises, and every exercise is linked from its lab. Next step for this track: E4 native
-practice sessions via `registerProblemType`.
+exercises, and every exercise is linked from its lab.
+
+**Native practice sessions (E4, implemented):** the plugin registers the `java_coding`
+practice tool for the practice agent. A posed problem carries a statement, mode,
+`modelSolution`, and a payload with starter code, one visible `Check` test class, optional
+hidden tests, hints, constraints, optional helper classes, and optional bytecode/layout
+checks. Schema limits and `validateProblem` bound problem size and test authorship before a
+problem is accepted; `processSubmission` runs the same sandboxed verifier as the sidebar
+and returns finite observations only. Visible failures include expected/actual rows; hidden
+failures expose only counts and the first mismatch. The renderer publishes the editor draft
+to the host dock (host owns Submit and the learner's thinking) and renders the saved
+observations after submission. Only the agent's `conclude` grades. Verified in a real
+LearnHarness v0.9.3 practice session (2026-12-29): pose → failed observation (visible
+expected/actual, hidden first mismatch only) → compile error → passed observation →
+`conclude`; the real dock showed starter/constraints/hints, Submit, badges and saved
+results. Next step for this track: E6 progress and spaced review.
 
 ## Labs
 

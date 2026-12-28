@@ -49,6 +49,7 @@ function findButton(rootNode, text) {
 function createHarness() {
   const view = {};
   const renderers = {};
+  const problemRenderers = {};
   let settingsFn = null;
   let notification = null;
   let openedView = null;
@@ -73,6 +74,13 @@ function createHarness() {
     },
     registerToolRenderer(renderer) {
       renderers[renderer.toolName] = renderer;
+    },
+    registerProblemRenderer(renderer) {
+      problemRenderers[renderer.id] = renderer;
+      return () => {
+        if (problemRenderers[renderer.id] === renderer)
+          delete problemRenderers[renderer.id];
+      };
     },
     registerSettings(fn) {
       settingsFn = fn;
@@ -219,6 +227,7 @@ function createHarness() {
     ctx,
     view,
     renderers,
+    problemRenderers,
     actions,
     placements,
     calls,
@@ -240,6 +249,7 @@ test("activation registers sidebar view, action, placement, renderers and settin
     Object.keys(harness.renderers).sort(),
     [...toolNames].sort(),
   );
+  assert.equal(harness.problemRenderers.java_coding.id, "java_coding");
   assert.equal(typeof harness.getSettings(), "function");
   harness.actions[0].run();
   assert.equal(harness.openedView(), "lab");
@@ -881,4 +891,356 @@ test("practice compile errors render a readable card and a fresh exercise can be
   );
   unmount();
   container.remove();
+});
+
+const codingPayload = {
+  title: "Add two integers",
+  starter:
+    "class Solution {\n    static int add(int a, int b) {\n        return 0;\n    }\n}",
+  visible: {
+    name: "VisibleTest",
+    code: 'class VisibleTest { public static void main(String[] a) { Check.eq("x", 5, Solution.add(2, 3)); Check.finish(); } }',
+  },
+  hidden: {
+    name: "HiddenTest",
+    code: 'class HiddenTest { public static void main(String[] a) { Check.eq("x", 5, Solution.add(2, 3)); Check.finish(); } }',
+  },
+  hints: ["Try adding the two parameters."],
+  constraints: ["Keep static int add(int a, int b)."],
+  checks: [
+    {
+      kind: "bytecode-not-contains",
+      label: "No boxing",
+      patterns: ["java/lang/Integer"],
+    },
+  ],
+};
+
+function codingContext(extra = {}) {
+  return {
+    chatId: "chat-1",
+    problemId: "problem-1",
+    contractVersion: 1,
+    input: {
+      statement: "Implement Solution.add.",
+      mode: "composition",
+      modelSolution:
+        "class Solution { static int add(int a, int b) { return a + b; } }",
+      payload: codingPayload,
+    },
+    signal: new AbortController().signal,
+    ...extra,
+  };
+}
+
+test("E4: java_coding editor publishes drafts, inserts newlines and respects abort", () => {
+  const harness = createHarness();
+  const cleanupActivation = activate(harness.ctx);
+  const renderer = harness.problemRenderers.java_coding;
+  assert.equal(renderer.id, "java_coding");
+  assert.deepEqual(renderer.supportedContractVersions, [1]);
+  assert.equal(typeof renderer.mountSubmissionEditor, "function");
+  assert.equal(typeof renderer.mountSubmitted, "function");
+  assert.equal(typeof renderer.formatProcessingBadge, "function");
+
+  const container = document.createElement("div");
+  document.body.append(container);
+  const changes = [];
+  const controller = new AbortController();
+  const handle = renderer.mountSubmissionEditor(container, {
+    ...codingContext({ signal: controller.signal }),
+    active: true,
+    submission: { status: "empty" },
+    onChange: (next) => changes.push(next),
+  });
+  assert.ok(container.querySelector(".jl-app.jl-coding-dock"));
+  assert.equal(container.querySelector(".jl-coding-title"), null);
+  assert.match(container.textContent, /Keep static int add/);
+  assert.match(
+    container.querySelector(".jl-coding-hints").textContent,
+    /Try adding/,
+  );
+  const textarea = container.querySelector("textarea.jl-code");
+  assert.ok(textarea);
+  assert.equal(textarea.value, codingPayload.starter);
+  assert.equal(textarea.getAttribute("aria-label"), "Java solution");
+  assert.equal(textarea.maxLength, 12000);
+  assert.deepEqual(changes.at(-1), {
+    status: "ready",
+    value: codingPayload.starter,
+  });
+
+  textarea.value = "   \n";
+  textarea.dispatchEvent(new dom.window.Event("input"));
+  assert.deepEqual(changes.at(-1), { status: "unready", value: "   \n" });
+
+  const draft =
+    "class Solution {\n    static int add(int a, int b) { return a + b; }\n}";
+  textarea.value = draft;
+  textarea.dispatchEvent(new dom.window.Event("input"));
+  assert.deepEqual(changes.at(-1), { status: "ready", value: draft });
+
+  textarea.value = "ab";
+  textarea.setSelectionRange(1, 1);
+  assert.equal(handle.handleKeyDown("Enter"), "handled");
+  assert.equal(textarea.value, "a\nb");
+  assert.deepEqual(changes.at(-1), { status: "ready", value: "a\nb" });
+  assert.equal(handle.handleKeyDown("Shift+Enter"), "handled");
+  assert.equal(textarea.value, "a\n\nb");
+  assert.equal(handle.handleKeyDown("Tab"), "pass");
+  assert.equal(handle.handleKeyDown("Escape"), "pass");
+
+  handle.update({ submission: { status: "empty" }, active: false });
+  assert.equal(textarea.readOnly, true);
+  assert.equal(textarea.value, "a\n\nb");
+  const beforeInactiveInput = changes.length;
+  textarea.dispatchEvent(new dom.window.Event("input"));
+  assert.equal(changes.length, beforeInactiveInput);
+  assert.equal(handle.handleKeyDown("Enter"), "pass");
+  handle.update({
+    submission: { status: "ready", value: "class Solution { int x; }" },
+    active: true,
+  });
+  assert.equal(textarea.readOnly, false);
+  assert.equal(textarea.value, "class Solution { int x; }");
+  handle.focus();
+  assert.equal(document.activeElement, textarea);
+
+  handle.dispose();
+  assert.equal(container.querySelector(".jl-coding-dock"), null);
+  const beforeDisposedInput = changes.length;
+  textarea.dispatchEvent(new dom.window.Event("input"));
+  assert.equal(changes.length, beforeDisposedInput);
+  assert.equal(handle.handleKeyDown("Enter"), "pass");
+  handle.dispose(); // idempotent
+
+  // Existing draft value wins over starter; abort removes the editor.
+  const second = document.createElement("div");
+  document.body.append(second);
+  const secondChanges = [];
+  const secondController = new AbortController();
+  const secondHandle = renderer.mountSubmissionEditor(second, {
+    ...codingContext({ signal: secondController.signal }),
+    active: true,
+    submission: { status: "ready", value: "class Solution {}" },
+    onChange: (next) => secondChanges.push(next),
+  });
+  const secondTextarea = second.querySelector("textarea.jl-code");
+  assert.equal(secondTextarea.value, "class Solution {}");
+  assert.deepEqual(secondChanges.at(-1), {
+    status: "ready",
+    value: "class Solution {}",
+  });
+  secondController.abort();
+  assert.equal(second.querySelector(".jl-coding-dock"), null);
+  const afterAbort = secondChanges.length;
+  secondTextarea.dispatchEvent(new dom.window.Event("input"));
+  assert.equal(secondChanges.length, afterAbort);
+  secondHandle.dispose();
+  second.remove();
+
+  // A pre-aborted signal renders nothing and publishes nothing.
+  const third = document.createElement("div");
+  document.body.append(third);
+  const aborted = new AbortController();
+  aborted.abort();
+  const thirdChanges = [];
+  const thirdHandle = renderer.mountSubmissionEditor(third, {
+    ...codingContext({ signal: aborted.signal }),
+    active: true,
+    submission: { status: "empty" },
+    onChange: (next) => thirdChanges.push(next),
+  });
+  assert.equal(third.querySelector("textarea"), null);
+  assert.equal(thirdChanges.length, 0);
+  thirdHandle.dispose();
+  third.remove();
+  container.remove();
+
+  cleanupActivation();
+  assert.equal(harness.problemRenderers.java_coding, undefined);
+});
+
+test("E4: java_coding submitted view renders observations without hidden rows or badges", () => {
+  const harness = createHarness();
+  activate(harness.ctx);
+  const renderer = harness.problemRenderers.java_coding;
+  const observation = {
+    kind: "java_coding_observation",
+    version: 1,
+    status: "failed",
+    compiler: "javac 21.0.11",
+    javaVersion: "21.0.11",
+    visible: {
+      complete: true,
+      passed: 1,
+      failed: 1,
+      total: 2,
+      rows: [
+        { label: "positive add", status: "pass" },
+        {
+          label: "negative add",
+          status: "fail",
+          expected: "5",
+          actual: "-1",
+          message: "wrong sign",
+        },
+      ],
+    },
+    hidden: {
+      present: true,
+      ran: true,
+      complete: true,
+      passed: 0,
+      failed: 2,
+      total: 2,
+      firstFailure: {
+        label: "hidden first",
+        status: "fail",
+        expected: "0",
+        actual: "2",
+      },
+    },
+    checks: [
+      {
+        kind: "bytecode-not-contains",
+        label: "No boxing",
+        pass: false,
+        detail: "Unexpected bytecode found (java/lang/Integer)",
+      },
+    ],
+  };
+  const container = document.createElement("div");
+  document.body.append(container);
+  const controller = new AbortController();
+  const cleanup = renderer.mountSubmitted(container, {
+    ...codingContext({ signal: controller.signal }),
+    submission:
+      "class Solution { static int add(int a, int b) { return a - b; } }",
+    processing: { result: observation },
+  });
+  assert.ok(container.querySelector(".jl-app.jl-coding-submitted"));
+  const text = container.textContent;
+  assert.match(text, /Submitted code/);
+  assert.match(text, /class Solution \{ static int add/);
+  const verified = [...container.querySelectorAll(".jl-caption")].find((node) =>
+    node.textContent.startsWith("Verified with"),
+  );
+  assert.equal(verified.textContent, "Verified with javac 21.0.11");
+  assert.match(text, /Sample tests/);
+  assert.match(text, /1\/2 passed/);
+  assert.match(text, /negative add/);
+  assert.match(text, /expected: 5/);
+  assert.match(text, /actual: -1/);
+  assert.match(text, /wrong sign/);
+  assert.match(text, /Hidden tests/);
+  assert.match(text, /0\/2 hidden checks passed/);
+  assert.match(text, /First mismatch/);
+  assert.match(text, /hidden first/);
+  assert.match(text, /expected: 0/);
+  assert.match(text, /1 more hidden mismatch is counted but not shown/);
+  assert.match(text, /No boxing/);
+  assert.match(text, /Unexpected bytecode found/);
+  assert.equal(text.includes("hidden second"), false);
+  assert.equal(text.includes("Some checks failed"), false);
+  assert.ok(container.querySelectorAll(".jl-tag.jl-miss").length >= 2);
+  assert.equal(container.querySelectorAll(".jl-coding-observations").length, 1);
+  cleanup();
+  assert.equal(container.textContent, "");
+  container.remove();
+
+  const badge = renderer.formatProcessingBadge;
+  assert.deepEqual(badge({ result: { ...observation, status: "passed" } }), {
+    text: "All checks passed",
+    color: "var(--lh-success)",
+  });
+  assert.deepEqual(badge({ result: observation }), {
+    text: "Some checks failed",
+    color: "var(--lh-warning)",
+  });
+  assert.deepEqual(
+    badge({ result: { ...observation, status: "compile_error" } }),
+    { text: "Compilation failed", color: "var(--lh-error)" },
+  );
+  assert.deepEqual(
+    badge({ result: { ...observation, status: "policy_error" } }),
+    { text: "Policy check failed", color: "var(--lh-error)" },
+  );
+  assert.deepEqual(
+    badge({ result: { ...observation, status: "runtime_error" } }),
+    { text: "Run stopped", color: "var(--lh-error)" },
+  );
+  assert.deepEqual(badge({ error: "JDK not found" }), {
+    text: "Verification failed",
+    color: "var(--lh-error)",
+  });
+  assert.equal(badge(null), undefined);
+  assert.equal(badge({ result: { kind: "other" } }), undefined);
+  assert.equal(badge(undefined), undefined);
+});
+
+test("E4: java_coding submitted view handles errors, malformed and aborted inputs", () => {
+  const harness = createHarness();
+  activate(harness.ctx);
+  const renderer = harness.problemRenderers.java_coding;
+  const mount = (container, extra) =>
+    renderer.mountSubmitted(container, {
+      ...codingContext(),
+      submission: "class Solution {}",
+      ...extra,
+    });
+
+  const errorContainer = document.createElement("div");
+  mount(errorContainer, { processing: { error: "JDK not found" } });
+  assert.match(errorContainer.textContent, /Verification could not run/);
+  assert.match(errorContainer.textContent, /JDK not found/);
+  assert.match(errorContainer.textContent, /Submitted code/);
+  errorContainer.remove();
+
+  const pendingContainer = document.createElement("div");
+  mount(pendingContainer, {});
+  assert.match(pendingContainer.textContent, /Processing this submission/);
+  pendingContainer.remove();
+
+  const malformedContainer = document.createElement("div");
+  assert.doesNotThrow(() =>
+    mount(malformedContainer, {
+      processing: { result: { kind: "something_else" } },
+    }),
+  );
+  assert.match(
+    malformedContainer.textContent,
+    /Saved verification observations are unavailable/,
+  );
+  malformedContainer.remove();
+
+  const policyContainer = document.createElement("div");
+  mount(policyContainer, {
+    processing: {
+      result: {
+        kind: "java_coding_observation",
+        version: 1,
+        status: "compile_error",
+        message: "cannot find symbol",
+        visible: null,
+        hidden: { present: true, ran: false },
+        checks: [],
+      },
+    },
+  });
+  assert.match(policyContainer.textContent, /Compilation failed/);
+  assert.match(policyContainer.textContent, /cannot find symbol/);
+  assert.match(policyContainer.textContent, /Tests were not run/);
+  policyContainer.remove();
+
+  const aborted = new AbortController();
+  aborted.abort();
+  const abortedContainer = document.createElement("div");
+  const result = mount(abortedContainer, {
+    signal: aborted.signal,
+    processing: { error: "x" },
+  });
+  assert.equal(result, undefined);
+  assert.equal(abortedContainer.textContent, "");
+  abortedContainer.remove();
 });

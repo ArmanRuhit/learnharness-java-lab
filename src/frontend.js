@@ -32,6 +32,7 @@ import {
   tools,
 } from "./shared.js";
 import { topLevelTypes } from "./javasource.js";
+import { javaCodingRenderer } from "./java-coding-view.js";
 import {
   cacheOptions,
   initialState,
@@ -2156,6 +2157,9 @@ function mountLab(ctx, container, signal, drafts, practice) {
 
 export function activate(ctx) {
   listenForReviews(ctx);
+  let unregisterProblemRenderer = null;
+  if (typeof ctx.registerProblemRenderer === "function")
+    unregisterProblemRenderer = ctx.registerProblemRenderer(javaCodingRenderer);
   const drafts = Object.fromEntries(
     toolNames.map((name) => [name, { ...defaultsFor(name), output: null }]),
   );
@@ -2295,4 +2299,12 @@ export function activate(ctx) {
       root.remove();
     };
   });
+  if (typeof unregisterProblemRenderer === "function")
+    return () => {
+      try {
+        unregisterProblemRenderer();
+      } catch {
+        // Registration is already being torn down with the plugin.
+      }
+    };
 }

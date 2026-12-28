@@ -20,6 +20,15 @@ what is Java-specific so a future plugin starts from the lessons instead of the 
   reset + sample, per-tool option selects, draft state per tab, generation counter against
   stale responses, results area, inline tool renderers reusing the same render function,
   settings view, `ctx.call("info")` status line.
+- **Native practice-problem adapter** (`src/java-coding-contract.js`,
+  `src/java-coding.js`, `src/java-coding-view.js`): register a `practice`-only posing tool
+  with plain JSON Schema + synchronous `validateProblem`, keep `processSubmission` to
+  returning finite factual observations (never a grade; the native `conclude` grades), and
+  register the dock editor/submitted renderer separately. Publish a ready draft from the
+  editor, preserve drafts across `update`, use saved `processing` observations in
+  `mountSubmitted`/`formatProcessingBadge`, and return unregister cleanups from both
+  backend and frontend `activate`. Hidden-check detail should stay bounded (counts +
+  first mismatch) because the host's raw fallback can display saved observations.
 - **Approval dialog** (`askToRun` + `listenForReviews`): shows exact source, tool-specific
   limits, Cancel / Run once; sidebar runtime labs use the `run` handle with
   `confirmed: true`, agent tools go through the review event flow.

@@ -30,8 +30,10 @@ progress).
 **Shipped in 0.3.0:** E3 (lesson cards with concept bullets, prediction prompt/input and
 Now-try links) and E5 (deterministic JOL layout-size check, 10th exercise “Fit the snapshot
 in 24 bytes”, related-lab link, and “Inspect your solution” buttons that open the learner's
-current code in Bytecode / Object layout / Benchmark). Next practice step: E4 native
-practice sessions via `registerProblemType`.
+current code in Bytecode / Object layout / Benchmark).
+**Implemented and verified in a real LearnHarness v0.9.3 practice session:** E4 native
+practice sessions via `java_coding` (`registerProblemType` + `registerProblemRenderer`).
+Next practice step: E6 progress/spaced review.
 
 ## Track A — New mastery labs
 
@@ -182,7 +184,7 @@ sidebar and native practice sessions.
 | E1 | Sandboxed exercise verifier | M–L | ★★★ | **Shipped (0.2.0).** `src/verify.js`: compile user class + plain-Java `Check` helper + test class in a temp dir, run under approval in the existing sandbox (4 s, 64 KiB, 128 MB), parse `jl-check` rows until `jl-check END`. No JUnit. Blocks `System.exit`, keeps the runtime import policy, and supports `bytecode-not-contains` checks via `javap`. |
 | E2 | Sidebar **Practice** area + curated bank | M–L | ★★★ | **Shipped (0.2.0).** Separate from the three lab categories. 9 exercises in `src/exercise-bank.js`; list, statement, examples, starter editor, **Run sample tests** / **Submit**, per-case pass/fail rows, hint ladder, solution reveal after a first run, progress in `<ctx.dataDirectory>/practice-progress.json`. |
 | E3 | Guided lesson flow (explain → predict → try → verify → inspect) | M | ★★★ | **Shipped (0.3.0).** `lessons` in `src/shared.js`: 3–5 concept bullets, one prediction prompt + optional free-text prediction input (kept per lab draft), and “Now try” buttons that open the matching exercise (or Browse practice for Benchmark). Lab challenges remain visible; no quiz engine yet. |
-| E4 | Native practice sessions: `java_coding` problem type | L | ★★★ | `ctx.registerProblemType` (pose tool for the practice agent) + `ctx.registerProblemRenderer` (editor + submitted results in the host dock). Payload: statement, starter, tests, hidden tests, hints, constraints, optional structural checks. `processSubmission` calls E1 and returns finite observations; only the agent’s `conclude` grades. Verify schemas/rendering against v0.9.3 in a practice session. |
+| E4 | Native practice sessions: `java_coding` problem type | L | ★★★ | **Verified in real LearnHarness v0.9.3 UI (2026-12-29).** `src/java-coding-contract.js` defines plain JSON schemas and synchronous problem validation; `src/java-coding.js` registers the `java_coding` tool and adapts E1 `verifyExercise` into finite observations (visible rows with expected/actual, hidden counts + first mismatch only, structural checks, policy/compile errors). `src/java-coding-view.js` provides the dock editor (starter, constraints, collapsed hints, textarea), submitted-result view (code, compiler, sample/hidden details, checks) and processing badge. Real practice screenshots confirm: failed submission with visible expected/actual and hidden 3/7 + first mismatch only; compile error with `Tests were not run.`; passed 4/4 + hidden 7/7; `conclude` model solution; next problem dock with starter, constraints, hints and Submit. Polish applied after screenshots: removed duplicated payload title in the editor, deduplicated compiler/java version, fixed hidden mismatch pluralization. |
 | E5 | Evidence follow-ups (“Inspect my solution”) | M | ★★★ | **Shipped (0.3.0).** Solved exercises show inspect buttons: **Open in Bytecode**, **Open in Object layout**, and Benchmark when the solution matches the `a`/`b` signature; the learner's current draft is prefilled (layout record = first top-level type). Related-lab button on every exercise. Static checks now include `layout-max-size` (JOL in the sandbox) besides `bytecode-not-contains`, verified by the new **Fit the snapshot in 24 bytes** exercise (starter 40 B → target ≤ 24 B). |
 | E6 | Progress, spaced review, quiz questions | M–L | ★★ | Attempt history per exercise, “review due” list, optional teaching question type for predict-output / spot-the-bug quizzes (only if core coding questions don’t cover the need). |
 
@@ -264,4 +266,5 @@ existing lab.
 | --- | --- |
 | E1, E2 | done in 0.2.0 (9 exercises) |
 | E3, E5 | done in 0.3.0 (lessons, layout check, 10 exercises, inspect buttons) |
-| A1–A6, B1–B8, C1–C7, D1–D5, E4, E6 | proposed |
+| E4 | done; verified in real v0.9.3 practice UI (2026-12-29) |
+| A1–A6, B1–B8, C1–C7, D1–D5, E6 | proposed |

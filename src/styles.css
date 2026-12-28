@@ -925,6 +925,51 @@
 .jl-app .jl-ex-fail {
   border-color: color-mix(in srgb, var(--jl-bad) 35%, var(--jl-line));
 }
+.jl-app.jl-coding-dock,
+.jl-app.jl-coding-submitted {
+  display: grid;
+  gap: 10px;
+}
+.jl-app .jl-coding-constraints {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.jl-app .jl-coding-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+  color: var(--jl-muted);
+  font-size: 12.5px;
+}
+.jl-app .jl-coding-hints .jl-coding-list {
+  margin-top: 6px;
+}
+.jl-app .jl-coding-source-head {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.jl-app.jl-coding-dock textarea.jl-code {
+  width: 100%;
+  resize: vertical;
+}
+.jl-app .jl-coding-observations,
+.jl-app .jl-coding-suite {
+  gap: 8px;
+}
+.jl-app .jl-coding-code pre {
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.jl-app .jl-coding-first-failure {
+  margin-top: 2px;
+}
+.jl-app .jl-coding-failure {
+  display: grid;
+  gap: 8px;
+}
 .jl-app .jl-ex-check-card {
   padding: 10px 12px;
   gap: 8px;

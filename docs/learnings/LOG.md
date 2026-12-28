@@ -436,3 +436,139 @@ Newest entries go at the end. See `README.md` for the format and rules.
   output, HotSpot compressed-header math, `javap` patterns.
 - **Follow-up:** real-host check after refresh/restart; E4 native practice sessions; E6
   progress/spaced review.
+
+## 2026-12-29 — E4 pre-work: v0.9.3 problem type/renderer contract (source read)
+
+- **Area:** plugin-api
+- **Observation:** Verified against v0.9.3 source (`src/core/plugin-problems.ts`,
+  `src/core/plugin-questions.ts`, `src/server/plugin-problems.ts`,
+  `components/plugin-problem-dock.tsx`, `components/plugin-problem-submitted.tsx`):
+  - Problem schemas are plain JSON Schema objects after all; TypeBox is only a type helper.
+    Host runs `preparePluginQuestionSchema` (finite JSON clone, strips TypeBox branding,
+    rejects `$id`/`$anchor`/dynamic refs/external refs, requires local JSON pointers, checks
+    `type`/`format`/schema positions) then compiles with TypeBox `Compile`. Type id
+    `^[A-Za-z0-9_-]{1,128}$`; tool name `^[A-Za-z_][A-Za-z0-9_-]{0,63}$`.
+  - Registration: `ctx.registerProblemType({id,label,contractVersion:1,tool:{toolName,description},
+    problemSchema,submissionSchema,validateProblem?,validateSubmission?,processSubmission?})`.
+    Validation hooks are synchronous. `processSubmission` may be async, gets
+    `{chatId,problemId,contractVersion,input,submission,thinking,images?,signal}`, and its
+    return value must be finite JSON (`clonePluginQuestionJson`); a throw/rejection or
+    non-finite result becomes saved `processing.error`, never a verdict. Host has no
+    execution timeout; the plugin must bound work and honor `signal`.
+  - Host dock owns statement, Submit, thinking, shortcuts, and continuation. Editor
+    `mountSubmissionEditor` gets `submission` (empty/unready/ready), `active`, `onChange`,
+    and must return `{update, focus, dispose, handleKeyDown?}`; publishing a ready value is
+    mandatory before Submit enables. `mountSubmitted` receives the accepted submission and
+    frozen saved `processing`; `formatProcessingBadge` returns `{text,color?}` from saved
+    observations only. Missing/failed renderers fall back to raw JSON.
+  - `activate` cleanup should return an unregister function that removes problem type and
+    renderer (and any new instructions) when the plugin disables/reloads.
+- **Evidence:** cached v0.9.3 sources under `/tmp/opencode/lh/`; docs/plugin-problem-contract.md;
+  core `plugins/coding-questions` contract/main.
+- **Reuse:** Java Lab can register `java_coding` with plain JSON schema, reuse E1
+  `verifyExercise` behind an adapter for `processSubmission`, and reuse the textarea editor
+  pattern for `mountSubmissionEditor`; no TypeBox/SDK dependency needed at runtime.
+- **Follow-up:** implement E4 (adapter, schemas, renderer, tests), then verify in a real
+  v0.9.3 practice session: schemas accepted, Submit gated on ready, and observations arrive
+  at the model without auto-conclude.
+
+## 2026-12-29 — E4 native practice sessions implemented (`java_coding`)
+
+- **Area:** practice / plugin-api
+- **Observation:** Implemented `java_coding` problem type and renderer without weakening the
+  sidebar verifier:
+  - `src/java-coding-contract.js`: plain JSON schemas, name/id constants, practice-agent
+    instructions, and synchronous `validateJavaCodingProblem` (bounds statement 6k,
+    code/test/helper sources 12k, hints 6×400, constraints 10×300, helpers 4, checks 6,
+    ≤80 `Check.*` call sites per test class; requires matching default-package test class
+    names, `Check.finish();`, an assertion, distinct visible/hidden names, no reserved
+    `Solution`/`Check`, and valid structural-check shapes).
+  - `src/java-coding.js`: `processJavaSubmission` pre-validates learner policy (returns
+    `policy_error` observation instead of throwing), calls `verifyExercise` with
+    `approve:()=>true` and the same sandbox/signal, and returns finite observation JSON
+    (`kind:"java_coding_observation", version:1`). Visible suite rows keep expected/actual
+    (capped at 40 rows, strings clipped); hidden suite exposes only `present/ran`,
+    counts, error, and `firstFailure`; compile/policy errors include message and
+    `hidden:{present:true,ran:false}` when hidden tests exist. Throws infra errors and
+    aborts so the host records `processing.error`/cancels.
+  - `src/java-coding-view.js`: editor uses `.jl-app`-scoped classes, starter/current draft,
+    publishes untrimmed `{status:ready|unready,value}` only while active, handles
+    Enter/Shift+Enter insertion itself and passes Tab/Escape, ignores empty `update`
+    (preserves draft), toggles readOnly on inactive, focus/dispose/abort cleanup.
+    `mountSubmitted` renders saved code + observation sections (no recompute), handles
+    missing/error/malformed processing defensively; `formatProcessingBadge` maps
+    passed/failed/compile_error/policy_error/runtime_error/error to host badge colors.
+  - Wiring: `backend.js` registers the problem type + practice instructions and returns a
+    cleanup calling unregisters (existing register calls also cleaned up when they return
+    functions); `frontend.js` registers the renderer and returns its unregister. Styles
+    added under `.jl-app` for dock/submitted layouts.
+  - Tests: 71 pass, 0 fail (`npm test`), including new `tests/java-coding.test.js` with real
+    JDK/sandbox runs, backend registration/cleanup, and jsdom editor/submitted/badge tests.
+    `npm run check` passes after Prettier. `npm ci` was needed because `node_modules/` was
+    absent.
+  - Approved decision 1 implemented: visible tests show full expected/actual rows; hidden
+    tests show only pass/fail counts and the first mismatch in both observations and UI, so
+    the host raw fallback cannot reveal hidden test rows/source/modelSolution.
+- **Evidence:** `src/java-coding-contract.js`, `src/java-coding.js`,
+  `src/java-coding-view.js`, `src/backend.js`, `src/frontend.js`, `src/styles.css`,
+  `tests/java-coding.test.js`, `tests/backend.test.js`, `tests/frontend.test.js`.
+- **Reuse:** language-neutral pattern: a plugin can add a native practice type entirely in
+  plain JS with JSON Schema + synchronous problem validation, reuse its existing sandbox
+  verifier behind an observation adapter, and share a bounded observation renderer with the
+  host fallback in mind. Keep observation payloads finite and redact hidden detail at the
+  source rather than relying on UI hiding.
+- **Follow-up:** real LearnHarness v0.9.3 practice-session verification remains UNVERIFIED:
+  confirm schema admission, editor ready gating, host Submit/Enter/focus behavior, raw
+  fallback, and that observations reach the practice agent without auto-concluding.
+
+## 2026-12-29 — E4 real v0.9.3 practice session (transcript evidence)
+
+- **Area:** practice / verification
+- **Observation:** A real LearnHarness v0.9.3 practice-session transcript
+  (`mds/use-the-java-coding-tool-from-java-lab-not-coding-problem-to.md`, 2026-12-29)
+  shows the E4 protocol/data flow working end to end:
+  - `java_coding` posed an "Array sum" problem and waited for submission.
+  - First submission returned `status:"failed"` with `javac 21.0.13.1`: visible rows
+    1/4 pass with expected/actual on three failures; hidden `3/7` plus only
+    `firstFailure:{label:"single negative", expected:"-7", actual:"0"}` (no hidden rows,
+    source, or second mismatch); `checks:[]`. The agent responded with a hint, not a grade.
+  - Invalid enhanced-for syntax returned `compile_error` with a scrubbed `<temp>` path,
+    `visible:null`, `hidden:{present:true,ran:false}`.
+  - Corrected code returned `passed` with visible 4/4 and hidden 7/7, `firstFailure:null`.
+  - `conclude` then produced "Solved with hints" and revealed the model solution.
+  - Accepted submissions cleared the thinking draft (`""` after the first submit).
+- **Evidence:** transcript timestamps 02:30:18–02:34:43 on 2026-12-29; observation JSON in
+  the learner messages and final `Concluded` block.
+- **Reuse:** hidden-detail redaction works as designed at the host boundary, not just in
+  unit tests: counts + first mismatch are enough for the practice agent to coach while the
+  full hidden suite stays out of observations.
+- **Follow-up:** the Markdown transcript serializes the submission envelope as JSON and
+  cannot prove the dock renderer visually mounted. Still verify in the UI: starter
+  prefill, Submit gating on empty/whitespace, Enter/Shift+Enter newline handling, hints and
+  constraints display, badge text/colors, draft survival, and raw fallback. If the app UI
+  literally shows that JSON block instead of the editor/results card, diagnose renderer
+  registration/mounting.
+
+## 2026-12-29 — E4 verified in real LearnHarness practice UI (screenshots)
+
+- **Area:** practice / verification
+- **Observation:** Real v0.9.3 UI screenshots confirm the E4 dock renderer mounts and works:
+  - Submitted cards show `JAVA CODING PROBLEM` + payload title + orange `SOME CHECKS FAILED`,
+    submitted code, `Verified with javac ...`, sample rows with PASS/FAIL and expected/actual,
+    hidden counts + first mismatch + "counted but not shown" caption, and `YOUR THINKING`.
+  - Compile failure card shows red `COMPILATION FAILED`, message, and `Tests were not run.`
+  - Passing submission shows green `ALL CHECKS PASSED`, 4/4 sample rows, hidden 7/7
+    "All hidden checks passed.", followed by the `CONCLUDED / SOLVED WITH HINTS` model
+    solution.
+  - Next problem dock shows starter code, constraints, collapsed Hints, source header
+    `Solution.java`, sandbox caption, textarea and host Submit/thinking box.
+  - Three small UI polish fixes applied after reviewing the screenshots: removed the
+    duplicated payload title in the editor (host statement already shows it), deduplicated
+    `Verified with javac X · X`, and changed hidden mismatch caption to proper
+    singular/plural wording. Tests updated (71 pass) and Prettier passes.
+- **Evidence:** user screenshots 1–5 (2026-12-29); `src/java-coding-view.js`,
+  `tests/frontend.test.js`; `npm test`, `npm run check`.
+- **Reuse:** verify rendered UI in the real host before marking a renderer done; exports and
+  data-flow logs can hide visual duplication such as repeating statement headings/metadata.
+- **Follow-up:** reinstall/reload the plugin to pick up the polish build, then run one quick
+  visual recheck of the next-problem dock; E6 (progress/spaced review) remains.
